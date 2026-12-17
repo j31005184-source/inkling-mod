@@ -1,0 +1,21 @@
+name: Inspect Claude APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'claude/**'
+      - '.github/workflows/inspect-claude-apk.yml'
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Download and inspect Claude.apk
+        run: python3 claude/inspect_claude.py
