@@ -124,6 +124,10 @@ def main():
         i += 1
     nodes = manifest_nodes(man)
     print("nodes:", len(nodes))
+    sp, u8 = parse_string_pool(man)
+    print("pool count:", len(sp), "utf8:", u8)
+    print("pool first 25:", sp[:25])
+    print("node names 0..14:", [n for n, _ in nodes[:14]])
     for name, attrs in nodes:
         if name in ("manifest", "uses-sdk"):
             print("== <" + name + ">")
