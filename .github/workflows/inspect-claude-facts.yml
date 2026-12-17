@@ -1,0 +1,21 @@
+name: Inspect Claude APK facts
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'claude/inspect_facts.py'
+      - '.github/workflows/inspect-claude-facts.yml'
+
+jobs:
+  facts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Print Claude.apk facts
+        run: python3 claude/inspect_facts.py
