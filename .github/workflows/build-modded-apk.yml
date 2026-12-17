@@ -1,0 +1,64 @@
+name: Build modded Inkling APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Patch assets/www/index.html inside the APK
+        run: python3 tools/patch_index.py
+
+      - name: Zipalign
+        run: |
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)"
+          echo "using $BT"
+          "$BT/zipalign" -p -f 4 dist/Inkling-modded-unaligned.apk dist/Inkling-modded-aligned.apk
+
+      - name: Sign (APK Signature Scheme v2)
+        run: |
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)"
+          keytool -genkeypair -keystore signing.jks -storepass inkling -keypass inkling \
+            -alias inkling -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Inkling Mod"
+          "$BT/apksigner" sign \
+            --ks signing.jks --ks-pass pass:inkling --key-pass pass:inkling \
+            --v1-signing-enabled false --v2-signing-enabled true \
+            --out dist/Inkling-modded.apk dist/Inkling-modded-aligned.apk
+          "$BT/apksigner" verify --verbose --print-certs dist/Inkling-modded.apk
+          "$BT/zipalign" -c 4 dist/Inkling-modded.apk
+
+      - name: Verify patched HTML inside the signed APK
+        run: |
+          python3 - <<'EOF'
+          import hashlib, zipfile
+          p = "dist/Inkling-modded.apk"
+          z = zipfile.ZipFile(p)
+          names = z.namelist()
+          assert "META-INF/MANIFEST.MF" not in names
+          assert "META-INF/DEBUG.SF" not in names and "META-INF/DEBUG.RSA" not in names
+          t = z.read("assets/www/index.html").decode("utf-8")
+          assert "const SUB={plan:'ultra',pending:null};" in t
+          assert "const planOK=id=>true;" in t
+          assert "SUB.plan=pc.plan" not in t
+          print("index.html patched OK,", len(t), "chars;", len(names), "zip entries")
+          print("sha256:", hashlib.sha256(open(p, "rb").read()).hexdigest())
+          EOF
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Inkling-modded-apk
+          path: dist/Inkling-modded.apk
