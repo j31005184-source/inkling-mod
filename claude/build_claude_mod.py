@@ -202,18 +202,23 @@ def parse_pool(b):
 
 
 def patch_manifest(b, min_sdk):
-    """AXML in-place patch: minSdkVersion -> min_sdk; requiredSplitTypes -> ''."""
+    """AXML patch: minSdkVersion -> min_sdk, remove requiredSplitTypes,
+    testOnly -> false.
+
+    Works on a bytearray and reads/writes through it: deleting an attribute
+    shifts the rest of the file, so every later offset comes from `out`.
+    """
     def u16(o):
-        return struct.unpack_from("<H", b, o)[0]
+        return struct.unpack_from("<H", out, o)[0]
 
     def u32(o):
-        return struct.unpack_from("<I", b, o)[0]
+        return struct.unpack_from("<I", out, o)[0]
 
-    strings, _utf8, starts = parse_pool(b)
+    strings, _utf8, _starts = parse_pool(b)
     out = bytearray(b)
     changes = []
     pos = 8
-    while pos + 8 <= len(b):
+    while pos + 8 <= len(out):
         ctype, csz = u16(pos), u32(pos + 4)
         if csz < 8:
             break
@@ -222,24 +227,30 @@ def patch_manifest(b, min_sdk):
             a_start = u16(pos + 24)
             a_size = u16(pos + 26)
             a_count = u16(pos + 28)
-            for i in range(a_count):
+            i = 0
+            while i < a_count:
                 a = pos + 16 + a_start + i * a_size
                 an = strings[u32(a + 4)]
-                dt = b[a + 15]
+                dt = out[a + 15]
                 data = u32(a + 16)
                 if name == "uses-sdk" and an == "minSdkVersion" and dt == 0x10:
                     struct.pack_into("<I", out, a + 16, min_sdk)
                     changes.append(f"minSdkVersion {data} -> {min_sdk}")
                 elif name == "manifest" and an == "requiredSplitTypes" and dt == 0x03:
-                    # Remove the attribute (not blank its string): an empty
-                    # requiredSplitTypes is rejected by some installers.
-                    end = pos + csz
-                    out[a:a + (end - a - 20)] = out[a + 20:end]
+                    # Remove the attribute itself: an empty requiredSplitTypes
+                    # string or missing splits are rejected as invalid.
+                    del out[a:a + a_size]
                     struct.pack_into("<H", out, pos + 28, a_count - 1)
-                    struct.pack_into("<I", out, pos + 4, csz - 20)
-                    csz -= 20
+                    struct.pack_into("<I", out, pos + 4, csz - a_size)
+                    csz -= a_size
+                    a_count -= 1
                     changes.append(f"requiredSplitTypes {strings[data]!r} removed")
-                    break
+                    continue  # next attribute now starts at the same offset
+                elif name == "application" and an == "testOnly" and dt == 0x12 and data != 0:
+                    # test-only APKs are refused as "package appears to be invalid".
+                    struct.pack_into("<I", out, a + 16, 0)
+                    changes.append("testOnly true -> false")
+                i += 1
         pos += csz
     if changes:
         struct.pack_into("<I", out, 4, len(out))  # XML top-level chunk size = file size
@@ -329,12 +340,13 @@ def sign_and_verify(unaligned, aligned, signed, zipalign, apksigner, aapt2):
     run(["keytool", "-genkeypair", "-keystore", "claude/signing.jks", "-storepass", "claude",
          "-keypass", "claude", "-alias", "claude", "-keyalg", "RSA", "-keysize", "2048",
          "-validity", "10000", "-dname", "CN=Claude Mod"], check=False)
-    # v1 + v2 + v3: some Samsung installers reject v3-only APKs as invalid.
+    # v1 + v2 + v3 with min-sdk 23: apksigner otherwise writes only the v3
+    # block for minSdk >= 28, and some Samsung installers call that invalid.
     run([apksigner, "sign", "--ks", "claude/signing.jks", "--ks-pass", "pass:claude",
-         "--key-pass", "pass:claude", "--v1-signing-enabled", "true",
-         "--v2-signing-enabled", "true", "--v3-signing-enabled", "true",
-         "--out", signed, aligned])
-    run([apksigner, "verify", "--verbose", "--print-certs", signed])
+         "--key-pass", "pass:claude", "--min-sdk-version", "23",
+         "--v1-signing-enabled", "true", "--v2-signing-enabled", "true",
+         "--v3-signing-enabled", "true", "--out", signed, aligned])
+    run([apksigner, "verify", "--verbose", "--print-certs", "--min-sdk-version", "23", signed])
     run([zipalign, "-c", "4", signed])
     with zipfile.ZipFile(signed) as z:
         bad = z.testzip()
