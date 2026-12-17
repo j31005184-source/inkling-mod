@@ -22,6 +22,7 @@ URL = os.environ.get(
 )
 APK = "claude/Claude.apk"
 UA = "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36"
+GUEST_TOKEN = "QW1yNkBy7MdQVrmtkcHnZMeuJ2ZJmuZq"
 
 KEYWORDS = [
     "subscription", "subscribe", "billingclient", "billing", "purchase",
@@ -35,8 +36,8 @@ def fetch() -> None:
     os.makedirs("claude", exist_ok=True)
     variants = [
         {"Referer": "https://gofile.io/"},
-        {"Referer": "https://gofile.io/", "Cookie": "accountToken=QW1yNkBy7MdQVrmtkcHnZMeuJ2ZJmuZq"},
-        {},
+        {"Referer": "https://gofile.io/", "Cookie": f"accountToken={GUEST_TOKEN}"},
+        {"Referer": "https://gofile.io/", "Cookie": f"accountToken={GUEST_TOKEN}", "Accept": "*/*"},
     ]
     for extra in variants:
         headers = {"User-Agent": UA, **extra}
@@ -44,8 +45,13 @@ def fetch() -> None:
         req = urllib.request.Request(URL, headers=headers)
         try:
             with urllib.request.urlopen(req, timeout=300) as r:
-                print("HTTP", r.status, "|", r.headers.get("Content-Type"), "|",
-                      r.headers.get("Content-Length"), "|", r.headers.get("Content-Disposition"))
+                ct = r.headers.get("Content-Type", "")
+                cl = r.headers.get("Content-Length")
+                print("HTTP", r.status, "|", ct, "|", cl, "|", r.geturl())
+                if "html" in ct:
+                    body = r.read(12000).decode("utf-8", "replace")
+                    print("HTML body:", body[:4000])
+                    continue
                 with open(APK, "wb") as f:
                     shutil.copyfileobj(r, f)
                 return
