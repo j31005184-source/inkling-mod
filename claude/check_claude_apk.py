@@ -56,14 +56,11 @@ def parse_string_pool(b):
                         end += 1
                     strings.append(b[p:end].decode("utf-8", "replace"))
                 else:
-                    n, sh = 0, 0
-                    while True:
-                        x = b[p]
-                        p += 1
-                        n |= (x & 0x7F) << sh
-                        if x < 0x80:
-                            break
-                        sh += 7
+                    n = b[p] | (b[p + 1] << 8)
+                    p += 2
+                    if n & 0x8000:
+                        n = ((n & 0x7FFF) << 16) | (b[p] | (b[p + 1] << 8))
+                        p += 2
                     strings.append(b[p:p + n * 2].decode("utf-16le", "replace"))
         pos += csz
     return strings, utf8
