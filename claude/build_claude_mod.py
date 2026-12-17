@@ -35,11 +35,15 @@ OUT = "dist/Claude-modded.apk"
 
 CLASS_DESC = b"Lc82/cf;"
 METHOD_PAT = re.compile(r"\.method [^\n]* H\(Lc82/dt;\)Lc82/g9;\n.*?\.end method", re.S)
-NEW_METHOD = (
+MAX_FIELD_PAT = re.compile(
+    r'const-string v\d+, "claude_max".*?sget-object v\d+, Lc82/g9;->(\w+):Lc82/g9;',
+    re.S,
+)
+NEW_METHOD_TMPL = (
     ".method public static final H(Lc82/dt;)Lc82/g9;\n"
     "    .locals 1\n"
     "\n"
-    "    sget-object v0, Lc82/g9;->MAX:Lc82/g9;\n"
+    "    sget-object v0, Lc82/g9;->{field}:Lc82/g9;\n"
     "\n"
     "    return-object v0\n"
     ".end method"
@@ -173,9 +177,21 @@ def main():
         sys.exit("method H(Lc82/dt;)Lc82/g9; not found in c82/cf.smali")
     print("original method:")
     print(m.group(0)[:1500])
-    patched_text = text[:m.start()] + NEW_METHOD + text[m.end():]
+    # The enum fields are obfuscated (CK/CJ/CH/CG): take the MAX field name
+    # from the original "claude_max" branch instead of assuming the name.
+    fm = MAX_FIELD_PAT.search(m.group(0))
+    if not fm:
+        sys.exit("could not find the claude_max -> enum field branch in H")
+    max_field = fm.group(1)
+    g9_smali = open(os.path.join(SMALI, "c82", "g9.smali"), encoding="utf-8").read()
+    if f"Lc82/g9;->{max_field}:Lc82/g9;" not in g9_smali:
+        sys.exit(f"g9.smali has no field {max_field}")
+    new_method = NEW_METHOD_TMPL.format(field=max_field)
+    print("MAX enum field:", max_field)
+    print("g9 fields:", re.findall(r"\.field [^\n]+", g9_smali)[:20])
+    patched_text = text[:m.start()] + new_method + text[m.end():]
     open(smali_file, "w", encoding="utf-8").write(patched_text)
-    print("patched c82/cf.smali: H ->", NEW_METHOD.replace("\n", " | "))
+    print("patched c82/cf.smali: H ->", new_method.replace("\n", " | "))
 
     run(["java", "-jar", smali, "a", SMALI, "-o", PATCHED])
     print("patched dex:", os.path.getsize(PATCHED), "bytes")
@@ -234,6 +250,8 @@ def main():
     m = METHOD_PAT.search(vt)
     print("verified H method in signed apk dex:")
     print(m.group(0) if m else "NOT FOUND")
+    if not m or f"Lc82/g9;->{max_field}:Lc82/g9;" not in m.group(0):
+        sys.exit("verification failed: patched H does not load the MAX enum field")
 
     out_blob = open("dist/Claude-modded.apk", "rb").read()
     print("modded size:", len(out_blob))
