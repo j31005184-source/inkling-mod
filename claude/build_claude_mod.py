@@ -231,10 +231,18 @@ def patch_manifest(b, min_sdk):
                     struct.pack_into("<I", out, a + 16, min_sdk)
                     changes.append(f"minSdkVersion {data} -> {min_sdk}")
                 elif name == "manifest" and an == "requiredSplitTypes" and dt == 0x03:
-                    st = starts[data]
-                    out[st:st + 2] = b"\x00\x00"
-                    changes.append(f"requiredSplitTypes {strings[data]!r} -> ''")
+                    # Remove the attribute (not blank its string): an empty
+                    # requiredSplitTypes is rejected by some installers.
+                    end = pos + csz
+                    out[a:a + (end - a - 20)] = out[a + 20:end]
+                    struct.pack_into("<H", out, pos + 28, a_count - 1)
+                    struct.pack_into("<I", out, pos + 4, csz - 20)
+                    csz -= 20
+                    changes.append(f"requiredSplitTypes {strings[data]!r} removed")
+                    break
         pos += csz
+    if changes:
+        struct.pack_into("<I", out, 4, len(out))  # XML top-level chunk size = file size
     return bytes(out), changes
 
 
@@ -321,16 +329,31 @@ def sign_and_verify(unaligned, aligned, signed, zipalign, apksigner, aapt2):
     run(["keytool", "-genkeypair", "-keystore", "claude/signing.jks", "-storepass", "claude",
          "-keypass", "claude", "-alias", "claude", "-keyalg", "RSA", "-keysize", "2048",
          "-validity", "10000", "-dname", "CN=Claude Mod"], check=False)
+    # v1 + v2 + v3: some Samsung installers reject v3-only APKs as invalid.
     run([apksigner, "sign", "--ks", "claude/signing.jks", "--ks-pass", "pass:claude",
-         "--key-pass", "pass:claude", "--v1-signing-enabled", "false",
+         "--key-pass", "pass:claude", "--v1-signing-enabled", "true",
          "--v2-signing-enabled", "true", "--v3-signing-enabled", "true",
          "--out", signed, aligned])
     run([apksigner, "verify", "--verbose", "--print-certs", signed])
     run([zipalign, "-c", "4", signed])
+    with zipfile.ZipFile(signed) as z:
+        bad = z.testzip()
+        print("  zip test:", "OK" if bad is None else f"BAD entry {bad}")
+        if bad is not None:
+            sys.exit("zip integrity failed")
     p = subprocess.run([aapt2, "dump", "badging", signed], capture_output=True, text=True)
     for line in p.stdout.splitlines():
         if line.startswith(("package:", "minSdkVersion", "targetSdkVersion", "native-code")):
             print("  badging:", line)
+    p = subprocess.run([aapt2, "dump", "xmltree", "--file", "AndroidManifest.xml", signed],
+                       capture_output=True, text=True)
+    print("  xmltree rc", p.returncode)
+    shown = 0
+    for line in p.stdout.splitlines():
+        if any(k in line for k in ("minSdkVersion", "splitTypes", "splitTypes", "package=")) \
+                and shown < 12:
+            print("  xmltree:", line.strip()[:200])
+            shown += 1
 
 
 def main():
