@@ -1,0 +1,28 @@
+name: Search Claude subscription tags
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'claude/tags_search.py'
+      - '.github/workflows/claude-tags.yml'
+
+jobs:
+  tags:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Restore cached jadx output
+        uses: actions/cache/restore@v4
+        with:
+          path: claude/src
+          key: claude-src-v1-f73115e3
+
+      - name: Search subscription tags
+        run: python3 claude/tags_search.py
