@@ -1,0 +1,22 @@
+name: Check Claude APK libs and manifest
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'claude/check_claude_apk.py'
+      - '.github/workflows/claude-check.yml'
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Check libs and manifest
+        run: python3 claude/check_claude_apk.py
