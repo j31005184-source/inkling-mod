@@ -97,18 +97,50 @@ def ensure_tools():
     return baksmali, smali
 
 
+def defines_class(blob: bytes, want: bytes) -> bool:
+    """True when this dex's class_defs list a class descriptor == want."""
+    import struct
+
+    def u32(o):
+        return struct.unpack_from("<I", blob, o)[0]
+
+    class_defs_size = u32(96)
+    class_defs_off = u32(100)
+    type_ids_off = u32(68)
+    string_ids_off = u32(60)
+
+    def type_desc(tidx):
+        st_idx = u32(type_ids_off + tidx * 4)
+        so = u32(string_ids_off + st_idx * 4)
+        p = so
+        while blob[p] & 0x80:  # uleb128 utf16 length
+            p += 1
+        p += 1
+        return blob[p:p + len(want)]
+
+    for i in range(class_defs_size):
+        cd = class_defs_off + i * 32
+        if type_desc(u32(cd)) == want:
+            return True
+    return False
+
+
 def find_dex(z):
-    hits = []
+    defining = []
+    referencing = []
     for info in z.infolist():
         if not re.fullmatch(r"classes\d*\.dex", info.filename):
             continue
         data = z.read(info)
         if CLASS_DESC in data:
-            hits.append((info.filename, len(data)))
-    print("dex with c82/cf:", hits)
-    if len(hits) != 1:
-        sys.exit("expected exactly one dex with Lc82/cf;, got " + repr(hits))
-    return hits[0][0]
+            referencing.append(info.filename)
+        if defines_class(data, CLASS_DESC):
+            defining.append((info.filename, len(data)))
+    print("dex referencing c82/cf:", referencing)
+    print("dex DEFINING c82/cf:", defining)
+    if len(defining) != 1:
+        sys.exit("expected exactly one dex defining Lc82/cf;, got " + repr(defining))
+    return defining[0][0]
 
 
 def main():
