@@ -111,7 +111,19 @@ def main():
     print("all .so entries:", len(sos), "examples:", sos[:10])
 
     man = z.read("AndroidManifest.xml")
+    print("manifest bytes:", len(man), "head:", list(man[:8]))
+    pos, i = 8, 0
+    while pos + 8 <= len(man) and i < 40:
+        ctype = struct.unpack_from("<H", man, pos)[0]
+        hsz = struct.unpack_from("<H", man, pos + 2)[0]
+        csz = struct.unpack_from("<I", man, pos + 4)[0]
+        print("chunk", i, "pos", pos, "type", hex(ctype), "hsz", hsz, "sz", csz)
+        if csz < 8:
+            break
+        pos += csz
+        i += 1
     nodes = manifest_nodes(man)
+    print("nodes:", len(nodes))
     for name, attrs in nodes:
         if name in ("manifest", "uses-sdk"):
             print("== <" + name + ">")
