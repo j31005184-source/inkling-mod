@@ -32,3 +32,4 @@ jobs:
           path: |
             dist/Claude-modded.apk
             dist/Claude-modded-waydroid.apk
+            dist/Claude-modded-arm64.apk

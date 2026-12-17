@@ -40,7 +40,10 @@ PATCHED = "claude/work/classes-patched.dex"
 
 MOD_APK = "dist/Claude-modded.apk"
 WD_APK = "dist/Claude-modded-waydroid.apk"
+ARM64_APK = "dist/Claude-modded-arm64.apk"
 WAYDROID_MIN_SDK = 30
+ARM64_MIN_SDK = 29  # Galaxy S20 shipped Android 10 (API 29)
+LIBS_DIR = "claude/libs"  # optional: <abi>/lib*.so to bundle as lib/<abi>/...
 
 CLASS_DESC = b"Lc82/cf;"
 METHOD_PAT = re.compile(r"\.method [^\n]* H\(Lc82/dt;\)Lc82/g9;\n.*?\.end method", re.S)
@@ -275,7 +278,7 @@ def is_v1(info):
     return rest == "MANIFEST.MF" or rest.endswith((".SF", ".RSA", ".DSA", ".EC"))
 
 
-def rebuild_apk(replacements, out_path):
+def rebuild_apk(replacements, out_path, libs=None):
     dropped = 0
     with zipfile.ZipFile(APK) as z, zipfile.ZipFile(out_path, "w", zipfile.ZIP_DEFLATED) as out:
         for info in z.infolist():
@@ -289,7 +292,28 @@ def rebuild_apk(replacements, out_path):
             zi.internal_attr = info.internal_attr
             zi.create_system = info.create_system
             out.writestr(zi, data)
-    print("rebuilt", out_path, "dropped v1 sigs:", dropped)
+        for name, data in (libs or {}).items():
+            # Native libs stay uncompressed so zipalign -p can page-align them.
+            zi = zipfile.ZipInfo(name)
+            zi.compress_type = zipfile.ZIP_STORED
+            zi.external_attr = 0o644 << 16
+            out.writestr(zi, data)
+    print("rebuilt", out_path, "dropped v1 sigs:", dropped, "extra libs:", len(libs or {}))
+
+
+def collect_libs():
+    """claude/libs/<abi>/lib*.so -> {'lib/<abi>/lib*.so': bytes}."""
+    out = {}
+    if not os.path.isdir(LIBS_DIR):
+        return out
+    for root, _dirs, files in os.walk(LIBS_DIR):
+        for fn in files:
+            p = os.path.join(root, fn)
+            rel = os.path.relpath(p, LIBS_DIR).replace(os.sep, "/")
+            if not rel.split("/")[0].startswith(("arm64-v8a", "armeabi-v7a", "x86_64", "x86")):
+                continue
+            out["lib/" + rel] = open(p, "rb").read()
+    return out
 
 
 def sign_and_verify(unaligned, aligned, signed, zipalign, apksigner, aapt2):
@@ -384,6 +408,19 @@ def main():
     sign_and_verify("dist/Claude-wd-unaligned.apk", "dist/Claude-wd-aligned.apk", WD_APK,
                     zipalign, apksigner, aapt2)
 
+    # 3) ARM64_APK (native arm64 phones, e.g. Galaxy S20): dex patch +
+    #    manifest minSdk 29 + requiredSplitTypes cleared + optional bundled
+    #    arm64-v8a native libs from claude/libs.
+    libs = collect_libs()
+    print("bundled libs:", sorted(libs))
+    man3, changes3 = patch_manifest(man, ARM64_MIN_SDK)
+    print("arm64 manifest patch:", changes3)
+    print("arm64 manifest after:", manifest_attrs(man3))
+    rebuild_apk({dex_name: patched_dex, "AndroidManifest.xml": man3}, "dist/Claude-arm64-unaligned.apk",
+                libs=libs)
+    sign_and_verify("dist/Claude-arm64-unaligned.apk", "dist/Claude-arm64-aligned.apk", ARM64_APK,
+                    zipalign, apksigner, aapt2)
+
     # Re-disassemble the patched dex from the signed APK and show H as proof.
     shutil.rmtree(VERIFY, ignore_errors=True)
     with zipfile.ZipFile(MOD_APK) as z:
@@ -396,7 +433,7 @@ def main():
     if not m or f"Lc82/g9;->{max_field}:Lc82/g9;" not in m.group(0):
         sys.exit("verification failed: patched H does not load the MAX enum field")
 
-    for path in (MOD_APK, WD_APK):
+    for path in (MOD_APK, WD_APK, ARM64_APK):
         b = open(path, "rb").read()
         print(path, "size:", len(b))
         print(path, "sha256:", hashlib.sha256(b).hexdigest())
