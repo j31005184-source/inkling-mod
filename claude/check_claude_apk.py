@@ -123,8 +123,15 @@ def main():
     print("nodes:", len(nodes))
     sp, u8 = parse_string_pool(man)
     print("pool count:", len(sp), "utf8:", u8)
-    print("pool first 25:", sp[:25])
-    print("node names 0..14:", [n for n, _ in nodes[:14]])
+    for name, attrs in nodes:
+        if name == "application":
+            for a in attrs:
+                if a["name"] in ("testOnly", "debuggable", "extractNativeLibs", "label",
+                                 "name", "isSplitRequired", "appComponentFactory"):
+                    v = a["data"]
+                    if a["dt"] == 3 and v < len(sp):
+                        v = sp[v]
+                    print("   app:", a["name"], "dt=%d" % a["dt"], "=", v)
     for name, attrs in nodes:
         if name in ("manifest", "uses-sdk"):
             print("== <" + name + ">")
