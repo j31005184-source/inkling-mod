@@ -1,0 +1,21 @@
+name: Scan Claude APK strings
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'claude/scan2.py'
+      - '.github/workflows/scan-claude.yml'
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Scan Claude.apk for plan/subscription markers
+        run: python3 claude/scan2.py
