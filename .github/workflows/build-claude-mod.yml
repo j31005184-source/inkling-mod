@@ -23,10 +23,12 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Build Claude-modded.apk (H -> MAX, rebuild, sign)
+      - name: Build Claude-modded.apk + Claude-modded-waydroid.apk
         run: python3 claude/build_claude_mod.py
 
       - uses: actions/upload-artifact@v4
         with:
           name: Claude-modded-apk
-          path: dist/Claude-modded.apk
+          path: |
+            dist/Claude-modded.apk
+            dist/Claude-modded-waydroid.apk
