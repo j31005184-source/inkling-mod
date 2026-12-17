@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - 'claude/jadx_claude.py'
+      - 'claude/search_g9.py'
       - '.github/workflows/jadx-claude.yml'
 
 jobs:
@@ -23,5 +24,16 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Decompile Claude.apk and find SubscriptionLevel
+      - name: Cache decompiled source
+        id: cache-src
+        uses: actions/cache@v4
+        with:
+          path: claude/src
+          key: claude-src-v1-f73115e3
+
+      - name: Decompile Claude.apk if not cached
+        if: steps.cache-src.outputs.cache-hit != 'true'
         run: python3 claude/jadx_claude.py
+
+      - name: Search SubscriptionLevel usage
+        run: python3 claude/search_g9.py
