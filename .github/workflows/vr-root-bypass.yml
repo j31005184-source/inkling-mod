@@ -19,6 +19,14 @@ jobs:
       - name: Syntax check run.sh
         run: sh -n vr-root-bypass/run.sh
 
+      - name: Install mksh (Android's /system/bin/sh grammar)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mksh
+
+      - name: Syntax check run.sh with mksh
+        run: mksh -n vr-root-bypass/run.sh
+
       - name: Make vr-root-bypass.zip
         run: |
           mkdir -p dist
