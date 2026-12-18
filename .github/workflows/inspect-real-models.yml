@@ -1,0 +1,21 @@
+name: Inspect Inkling provider routing
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/inspect_real_models.py'
+      - '.github/workflows/inspect-real-models.yml'
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Dump Inkling provider/model code
+        run: python3 tools/inspect_real_models.py
