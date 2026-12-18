@@ -22,6 +22,19 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Check injected script syntax
+        run: |
+          python3 - <<'EOF'
+          import re
+          s = open("tools/patch_real_models.py", encoding="utf-8").read()
+          m = re.search(r'REAL_JS = r"""\n(.*?)\n"""', s, re.S)
+          assert m, "REAL_JS not found"
+          open("/tmp/real_js.js", "w", encoding="utf-8").write(m.group(1))
+          print("extracted", len(m.group(1)), "chars of injected JS")
+          EOF
+          node --check /tmp/real_js.js
+          echo "injected JS syntax OK"
+
       - name: Patch assets/www/index.html (free + real GPT/Claude routing)
         run: python3 tools/patch_real_models.py
 
@@ -56,6 +69,9 @@ jobs:
           assert "window.__realLLM" in t and "api.openai.com" in t and "api.anthropic.com" in t
           assert "window.__realSig=signal;" in t
           assert "dlg.style.display = 'flex';" in t
+          assert "credit_balance_exhausted" in t
+          assert "OpenAI: no credits (" in t
+          assert 'textarea id="rk-openai"' in t
           print("index.html patched OK,", len(t), "chars;", len(z.namelist()), "zip entries")
           print("sha256:", hashlib.sha256(open(p, "rb").read()).hexdigest())
           EOF

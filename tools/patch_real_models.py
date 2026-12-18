@@ -114,25 +114,67 @@ REAL_JS = r"""
         if (line.indexOf('data:') !== 0) continue;
         var payload = line.slice(5).trim();
         if (!payload || payload === '[DONE]') continue;
-        try { onJSON(JSON.parse(payload)); } catch (e) {}
+        var jj = null;
+        try { jj = JSON.parse(payload); } catch (e) {}
+        if (jj) onJSON(jj);
       }
     }
   }
 
+  function keysOf(k) {
+    return store(k).split(/[\s,]+/).filter(function (s) { return !!s; });
+  }
+  function oaErr(res, raw) {
+    var ej = null;
+    try { ej = (JSON.parse(raw) || {}).error || null; } catch (e) {}
+    var msg = ej && ej.message ? ej.message : (raw ? raw.slice(0, 200) : '');
+    var err = new Error('OpenAI HTTP ' + res.status + (msg ? ': ' + msg : ''));
+    err.status = res.status;
+    err.code = ej && ej.code ? String(ej.code) : '';
+    err.type = ej && ej.type ? String(ej.type) : '';
+    err.retryAfter = res.headers.get('retry-after') || '';
+    return err;
+  }
+  function isQuota(e) {
+    return !!(e && (e.code === 'credit_balance_exhausted' ||
+      e.code === 'insufficient_quota' || e.type === 'insufficient_quota'));
+  }
+
   async function callOpenAI(key, model, msgs, signal) {
+    var body = JSON.stringify({ model: model, messages: openAIMsgs(msgs), stream: true });
+    var headers = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key };
     var res = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
-      body: JSON.stringify({ model: model, messages: openAIMsgs(msgs), stream: true }),
-      signal: signal
+      method: 'POST', headers: headers, body: body, signal: signal
     });
-    if (!res.ok) {
-      var body = '';
-      try { body = (await res.text()).slice(0, 400); } catch (e) {}
-      throw new Error('OpenAI HTTP ' + res.status + (body ? ': ' + body : ''));
+    if (res.status === 429) {
+      var r0 = '';
+      try { r0 = await res.text(); } catch (e) {}
+      var e0 = oaErr(res, r0);
+      if (!isQuota(e0)) {
+        // a rate limit, not the balance: wait once and retry the same request
+        var secs = parseInt(e0.retryAfter || '2', 10);
+        if (!(secs > 0)) secs = 2;
+        if (secs > 5) secs = 5;
+        await new Promise(function (ok) { setTimeout(ok, secs * 1000); });
+        res = await fetch('https://api.openai.com/v1/chat/completions', {
+          method: 'POST', headers: headers, body: body, signal: signal
+        });
+        if (!res.ok) {
+          var r1 = '';
+          try { r1 = await res.text(); } catch (e) {}
+          throw oaErr(res, r1);
+        }
+      } else {
+        throw e0;
+      }
+    } else if (!res.ok) {
+      var r2 = '';
+      try { r2 = await res.text(); } catch (e) {}
+      throw oaErr(res, r2);
     }
     var text = '';
     await readSSE(res, function (j) {
+      if (j && j.error) throw new Error('OpenAI stream: ' + (j.error.message || 'error'));
       var ch = j && j.choices && j.choices[0];
       var d = ch && (ch.delta || ch.message);
       if (d && typeof d.content === 'string') text += d.content;
@@ -181,23 +223,39 @@ REAL_JS = r"""
     var prov = provOf(id);
     if (!prov) return null;
     var isO = prov === 'openai';
-    var key = store(isO ? K_OPENAI : K_ANTHROPIC);
-    if (!key) {
-      note((isO ? 'OpenAI' : 'Anthropic') + ' key needed for ' + id + ' — in Keys');
+    var name = isO ? 'OpenAI' : 'Anthropic';
+    var keys = keysOf(isO ? K_OPENAI : K_ANTHROPIC);
+    if (!keys.length) {
+      note(name + ' key needed for ' + id + ' — in Keys');
       return null;
     }
     var signal = window.__realSig;
-    note('Calling ' + (isO ? 'OpenAI' : 'Anthropic') + ' · ' + id + '…');
-    try {
-      var text = isO
-        ? await callOpenAI(key, id, messages, signal)
-        : await callAnthropic(key, id, messages, signal);
-      note('Real ' + (isO ? 'OpenAI' : 'Anthropic') + ' · ' + id);
-      return text;
-    } catch (e) {
-      note('Real ' + (isO ? 'OpenAI' : 'Anthropic') + ' failed: ' + (e && e.message ? e.message : e));
-      return null;
+    var lastErr = null;
+    var tried = 0;
+    for (var i = 0; i < keys.length; i++) {
+      note('Calling ' + name + ' · ' + id + (keys.length > 1 ? ' (key ' + (i + 1) + '/' + keys.length + ')' : '') + '…');
+      try {
+        var text = isO
+          ? await callOpenAI(keys[i], id, messages, signal)
+          : await callAnthropic(keys[i], id, messages, signal);
+        note('Real ' + name + ' · ' + id);
+        return text;
+      } catch (e) {
+        if (e && e.name === 'AbortError') throw e;
+        lastErr = e;
+        tried++;
+        var st = e && e.status ? e.status : 0;
+        if (!isO) break;
+        if (st === 429 || st === 401 || st === 403) continue; // out of credits or bad key: try the next one
+        break;
+      }
     }
+    if (isQuota(lastErr)) {
+      note('OpenAI: no credits (' + (tried > 1 ? 'all ' + tried + ' keys' : 'this key') + ') — fallback reply');
+    } else {
+      note('Real ' + name + ' failed: ' + (lastErr && lastErr.message ? lastErr.message : lastErr));
+    }
+    return null;
   };
 
   function initUI() {
@@ -219,8 +277,9 @@ REAL_JS = r"""
     dlg.innerHTML =
       '<div style="width:min(92vw,420px);background:#1c1c1e;color:#eee;border-radius:16px;padding:16px;font:14px system-ui,sans-serif">' +
       '<div style="font-weight:700;font-size:16px;margin-bottom:6px">Real model keys</div>' +
-      '<p style="margin:0 0 10px;opacity:.8;font-size:12px;line-height:1.4">GPT models call api.openai.com; Claude models call api.anthropic.com. Keys stay in localStorage on this device.</p>' +
-      '<label style="display:block;font-size:12px;opacity:.8">OpenAI API key<input id="rk-openai" type="password" autocomplete="off" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:8px;border-radius:8px;border:1px solid #444;background:#111;color:#eee"></label>' +
+      '<p style="margin:0 0 10px;opacity:.8;font-size:12px;line-height:1.4">GPT models call api.openai.com; Claude models call api.anthropic.com. Keys stay in localStorage on this device. OpenAI takes several keys, one per line or comma-separated; a key that is out of credits or rejected is skipped and the next one is tried.</p>' +
+      '<div id="rk-cred" style="margin:0 0 10px;font-size:12px">OpenAI credits: <b>Max</b> <span style="opacity:.65">(spoofed label — OpenAI still enforces your real balance)</span></div>' +
+      '<label style="display:block;font-size:12px;opacity:.8">OpenAI API keys<textarea id="rk-openai" rows="2" autocomplete="off" spellcheck="false" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:8px;border-radius:8px;border:1px solid #444;background:#111;color:#eee;resize:vertical"></textarea></label>' +
       '<label style="display:block;font-size:12px;opacity:.8;margin-top:10px">Anthropic API key<input id="rk-anthropic" type="password" autocomplete="off" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:8px;border-radius:8px;border:1px solid #444;background:#111;color:#eee"></label>' +
       '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">' +
       '<button type="button" id="rk-close" style="padding:8px 12px;border-radius:10px;border:1px solid #444;background:#2a2a2c;color:#eee">Close</button>' +
