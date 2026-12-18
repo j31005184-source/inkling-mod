@@ -1,0 +1,28 @@
+name: Claude 0x7f1415xx sign-in strings
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'claude/search_verified2.py'
+      - '.github/workflows/claude-verified2.yml'
+
+jobs:
+  verified2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Restore cached jadx output
+        uses: actions/cache/restore@v4
+        with:
+          path: claude/src
+          key: claude-src-v1-f73115e3
+
+      - name: Look up sign-in strings and their code
+        run: python3 claude/search_verified2.py
