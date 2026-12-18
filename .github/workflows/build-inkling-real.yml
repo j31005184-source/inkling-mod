@@ -1,0 +1,65 @@
+name: Build Inkling real-models APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/patch_real_models.py'
+      - '.github/workflows/build-inkling-real.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Patch assets/www/index.html (free + real GPT/Claude routing)
+        run: python3 tools/patch_real_models.py
+
+      - name: Zipalign
+        run: |
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)"
+          echo "using $BT"
+          "$BT/zipalign" -p -f 4 dist/Inkling-modded-real-unaligned.apk dist/Inkling-modded-real-aligned.apk
+
+      - name: Sign (v1 + v2 + v3)
+        run: |
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)"
+          keytool -genkeypair -keystore signing-real.jks -storepass inkling -keypass inkling \
+            -alias inkling -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Inkling Mod"
+          "$BT/apksigner" sign \
+            --ks signing-real.jks --ks-pass pass:inkling --key-pass pass:inkling \
+            --min-sdk-version 23 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+            --out dist/Inkling-modded-real.apk dist/Inkling-modded-real-aligned.apk
+          "$BT/apksigner" verify --verbose --print-certs --min-sdk-version 23 dist/Inkling-modded-real.apk
+          "$BT/zipalign" -c 4 dist/Inkling-modded-real.apk
+
+      - name: Verify patched HTML inside the signed APK
+        run: |
+          python3 - <<'EOF'
+          import hashlib, zipfile
+          p = "dist/Inkling-modded-real.apk"
+          z = zipfile.ZipFile(p)
+          t = z.read("assets/www/index.html").decode("utf-8")
+          assert "const SUB={plan:'ultra',pending:null};" in t
+          assert "const planOK=id=>true;" in t
+          assert "SUB.plan=pc.plan" not in t
+          assert "window.__realLLM" in t and "api.openai.com" in t and "api.anthropic.com" in t
+          assert "window.__realSig=signal;" in t
+          print("index.html patched OK,", len(t), "chars;", len(z.namelist()), "zip entries")
+          print("sha256:", hashlib.sha256(open(p, "rb").read()).hexdigest())
+          EOF
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Inkling-modded-real-apk
+          path: dist/Inkling-modded-real.apk
