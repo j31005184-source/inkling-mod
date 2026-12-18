@@ -215,8 +215,7 @@ REAL_JS = r"""
     document.body.appendChild(box);
 
     var dlg = document.createElement('div');
-    dlg.hidden = true;
-    dlg.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center';
+    dlg.style.cssText = 'display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.55);align-items:center;justify-content:center';
     dlg.innerHTML =
       '<div style="width:min(92vw,420px);background:#1c1c1e;color:#eee;border-radius:16px;padding:16px;font:14px system-ui,sans-serif">' +
       '<div style="font-weight:700;font-size:16px;margin-bottom:6px">Real model keys</div>' +
@@ -236,17 +235,20 @@ REAL_JS = r"""
       oi.value = store(K_OPENAI);
       an.value = store(K_ANTHROPIC);
       st.textContent = '';
-      dlg.hidden = false;
+      dlg.style.display = 'flex';
       try { oi.focus(); } catch (e) {}
     };
-    dlg.querySelector('#rk-close').onclick = function () { dlg.hidden = true; };
-    dlg.onclick = function (e) { if (e.target === dlg) dlg.hidden = true; };
+    dlg.querySelector('#rk-close').onclick = function () { dlg.style.display = 'none'; };
+    dlg.onclick = function (e) { if (e.target === dlg) dlg.style.display = 'none'; };
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && dlg.style.display === 'flex') dlg.style.display = 'none';
+    });
     dlg.querySelector('#rk-save').onclick = function () {
       put(K_OPENAI, oi.value.trim());
       put(K_ANTHROPIC, an.value.trim());
       st.textContent = 'Saved.';
       note(lastNote);
-      setTimeout(function () { dlg.hidden = true; }, 500);
+      setTimeout(function () { dlg.style.display = 'none'; }, 500);
     };
     note(lastNote);
   }

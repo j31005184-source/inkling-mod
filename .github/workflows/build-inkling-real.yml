@@ -55,6 +55,7 @@ jobs:
           assert "SUB.plan=pc.plan" not in t
           assert "window.__realLLM" in t and "api.openai.com" in t and "api.anthropic.com" in t
           assert "window.__realSig=signal;" in t
+          assert "dlg.style.display = 'flex';" in t
           print("index.html patched OK,", len(t), "chars;", len(z.namelist()), "zip entries")
           print("sha256:", hashlib.sha256(open(p, "rb").read()).hexdigest())
           EOF
