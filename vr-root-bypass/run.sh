@@ -14,11 +14,21 @@
 #                   launcher/VR shell; otherwise a process whose maps load a
 #                   Unity/IL2CPP/OVR/OpenXR library and whose uid >= 10000
 #
-# POSIX sh only (dash, mksh, toybox sh, busybox sh).
+# POSIX sh only (dash, mksh, toybox sh, busybox sh). Nested quotes inside
+# double-quoted command substitutions are avoided on purpose: older mksh
+# builds on Android mis-parse them.
+#
+# If your path contains spaces or brackets (for example a folder named
+# "vr-root-bypass (1)"), quote it in the shell that parses it:
+#   adb shell 'sh "/sdcard/Download/vr-root-bypass (1)/run.sh"'
 
 set -u
 
-SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+case "$0" in
+  */*) SCRIPT_DIR=${0%/*} ;;
+  *) SCRIPT_DIR=. ;;
+esac
+SCRIPT_DIR=$(CDPATH= cd "$SCRIPT_DIR" && pwd)
 SCRIPT="$SCRIPT_DIR/bypass.js"
 
 ADB=${ADB:-adb}
@@ -77,7 +87,8 @@ while [ $# -gt 0 ]; do
 done
 
 if command -v "$ADB" >/dev/null 2>&1; then
-  if [ "$("$ADB" get-state 2>/dev/null)" = "device" ]; then
+  STATE_TXT=$("$ADB" get-state 2>/dev/null)
+  if [ "$STATE_TXT" = "device" ]; then
     HOST_ADB=1
   fi
 fi
@@ -93,8 +104,8 @@ rsh() {
 }
 
 have_remote() {
-  out=$(rsh "command -v $1 2>/dev/null" 2>/dev/null | tr -d '\r')
-  [ -n "$out" ]
+  hr_out=$(rsh "command -v $1")
+  [ -n "$hr_out" ]
 }
 
 # Package name of the resumed activity (e.g. ... u0 com.pkg/com.UnityPlayer...).
@@ -104,18 +115,23 @@ find_foreground_pkg() {
 
 # PIDs of a package/process name.
 pids_of() {
-  out=$(rsh "pidof $1 2>/dev/null" 2>/dev/null | tr -d '\r')
-  if [ -z "$out" ]; then
-    out=$(rsh "for d in /proc/[0-9]*; do [ -r \"\$d/cmdline\" ] || continue; c=\$(tr '\000' ' ' < \"\$d/cmdline\" 2>/dev/null); [ \"\$c\" = \"$1\" ] && echo \"\${d#/proc/}\"; done" 2>/dev/null | tr -d '\r')
+  po_out=$(rsh "pidof $1")
+  if [ -z "$po_out" ]; then
+    po_cmd="for d in /proc/[0-9]*; do [ -r \"\$d/cmdline\" ] || continue; c=\$(tr '\000' ' ' < \"\$d/cmdline\" 2>/dev/null); [ \"\$c\" = \"$1\" ] && echo \"\${d#/proc/}\"; done"
+    po_out=$(rsh "$po_cmd" 2>/dev/null)
   fi
-  printf '%s\n' "$out"
+  printf '%s\n' "$po_out"
 }
 
 # Processes loading a Unity / IL2CPP / OVR / OpenXR library, uid >= 10000.
 # Prints: "<pid> <uid> <comm>" per line.
 scan_unity() {
-  pat=${1:-'(libil2cpp|libunity|libmono|libovr|libopenxr|libvr|libquest)'}
-  rsh 'for d in /proc/[0-9]*; do p=${d#/proc/}; [ -r "$d/maps" ] || continue; if grep -qE "'"$pat"'" "$d/maps" 2>/dev/null; then u=$(sed -n "s/^Uid:[[:space:]]*//p" "$d/status" 2>/dev/null | cut -f1); [ "${u:-0}" -ge 10000 ] 2>/dev/null && echo "$p $u $(cat "$d/comm" 2>/dev/null)"; fi; done' 2>/dev/null | tr -d '\r'
+  if [ $# -ge 1 ]; then
+    su_pat=$1
+  else
+    su_pat='(libil2cpp|libunity|libmono|libovr|libopenxr|libvr|libquest)'
+  fi
+  rsh 'for d in /proc/[0-9]*; do p=${d#/proc/}; [ -r "$d/maps" ] || continue; if grep -qE "'"$su_pat"'" "$d/maps" 2>/dev/null; then u=$(sed -n "s/^Uid:[[:space:]]*//p" "$d/status" 2>/dev/null | cut -f1); [ "${u:-0}" -ge 10000 ] 2>/dev/null && echo "$p $u $(cat "$d/comm" 2>/dev/null)"; fi; done' 2>/dev/null | tr -d '\r'
 }
 
 is_shell_pkg() {
@@ -126,17 +142,26 @@ is_shell_pkg() {
 }
 
 pick_unity_pid() {
-  line=$(scan_unity ${1:+"$1"} | head -n 1)
-  UP_PID=${line%% *}
-  rest=${line#* }
-  UP_NAME=${rest#* }
+  if [ $# -ge 1 ]; then
+    pu_line=$(scan_unity "$1" | head -n 1)
+  else
+    pu_line=$(scan_unity | head -n 1)
+  fi
+  UP_PID=${pu_line%% *}
+  pu_rest=${pu_line#* }
+  UP_NAME=${pu_rest#* }
 }
 
 if [ "$LIST" = 1 ]; then
   echo "host_adb: $HOST_ADB"
-  echo "foreground activity package: $(find_foreground_pkg)"
+  li_fg=$(find_foreground_pkg)
+  echo "foreground activity package: $li_fg"
   echo "Unity/VR candidates (pid uid comm):"
-  scan_unity ${PATTERN:+"$PATTERN"}
+  if [ -n "$PATTERN" ]; then
+    scan_unity "$PATTERN"
+  else
+    scan_unity
+  fi
   exit 0
 fi
 
