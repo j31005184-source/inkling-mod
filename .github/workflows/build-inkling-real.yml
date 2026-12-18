@@ -72,6 +72,8 @@ jobs:
           assert "credit_balance_exhausted" in t
           assert "OpenAI: no credits (" in t
           assert 'textarea id="rk-openai"' in t
+          assert "OpenAI credits: <b>∞ (unlimited)</b>" in t
+          assert "999,999,999,999" in t
           print("index.html patched OK,", len(t), "chars;", len(z.namelist()), "zip entries")
           print("sha256:", hashlib.sha256(open(p, "rb").read()).hexdigest())
           EOF

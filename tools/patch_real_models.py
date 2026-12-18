@@ -278,7 +278,7 @@ REAL_JS = r"""
       '<div style="width:min(92vw,420px);background:#1c1c1e;color:#eee;border-radius:16px;padding:16px;font:14px system-ui,sans-serif">' +
       '<div style="font-weight:700;font-size:16px;margin-bottom:6px">Real model keys</div>' +
       '<p style="margin:0 0 10px;opacity:.8;font-size:12px;line-height:1.4">GPT models call api.openai.com; Claude models call api.anthropic.com. Keys stay in localStorage on this device. OpenAI takes several keys, one per line or comma-separated; a key that is out of credits or rejected is skipped and the next one is tried.</p>' +
-      '<div id="rk-cred" style="margin:0 0 10px;font-size:12px">OpenAI credits: <b>Max</b> <span style="opacity:.65">(spoofed label — OpenAI still enforces your real balance)</span></div>' +
+      '<div id="rk-cred" style="margin:0 0 10px;font-size:12px">OpenAI credits: <b>∞ (unlimited)</b> <span style="opacity:.65">999,999,999,999 — spoofed display; OpenAI still enforces your real balance</span></div>' +
       '<label style="display:block;font-size:12px;opacity:.8">OpenAI API keys<textarea id="rk-openai" rows="2" autocomplete="off" spellcheck="false" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:8px;border-radius:8px;border:1px solid #444;background:#111;color:#eee;resize:vertical"></textarea></label>' +
       '<label style="display:block;font-size:12px;opacity:.8;margin-top:10px">Anthropic API key<input id="rk-anthropic" type="password" autocomplete="off" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:8px;border-radius:8px;border:1px solid #444;background:#111;color:#eee"></label>' +
       '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">' +
