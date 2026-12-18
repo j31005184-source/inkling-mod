@@ -1,0 +1,32 @@
+name: Package VR root bypass
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'vr-root-bypass/**'
+      - '.github/workflows/vr-root-bypass.yml'
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Syntax check bypass.js
+        run: node --check vr-root-bypass/bypass.js
+
+      - name: Syntax check run.sh
+        run: sh -n vr-root-bypass/run.sh
+
+      - name: Make vr-root-bypass.zip
+        run: |
+          mkdir -p dist
+          cd vr-root-bypass
+          zip -r ../dist/vr-root-bypass.zip .
+          unzip -l ../dist/vr-root-bypass.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vr-root-bypass
+          path: dist/vr-root-bypass.zip
