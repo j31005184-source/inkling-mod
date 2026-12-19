@@ -1,0 +1,56 @@
+name: Analyze Gilla APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'gilla-mod/tools/analyze_apk.py'
+      - '.github/workflows/gilla-analyze.yml'
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch the Gilla APK from the WeTransfer link
+        run: |
+          set -e
+          python3 - <<'EOF'
+          import json, urllib.request
+          body = json.dumps({
+              "security_hash": "ebad07",
+              "intent": "entire_transfer",
+              "recipient_id": "91b14cedd501ebce6ae57d7160b8859e20261219150701",
+          }).encode()
+          url = "https://wetransfer.com/api/v4/transfers/4360da5df64b4a5b2cca6b46dc14f7e320261219145843/download"
+          req = urllib.request.Request(url, data=body, method="POST", headers={
+              "Content-Type": "application/json",
+              "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) "
+                            "AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
+              "Origin": "https://wetransfer.com",
+              "Referer": "https://wetransfer.com/",
+          })
+          j = json.load(urllib.request.urlopen(req, timeout=60))
+          link = j["direct_link"]
+          print("direct link:", link[:90] + "...")
+          open("/tmp/gilla_link.txt", "w").write(link)
+          EOF
+          curl -L --fail --retry 3 -A "Mozilla/5.0" -o /tmp/gilla.apk "$(cat /tmp/gilla_link.txt)"
+          ls -l /tmp/gilla.apk
+          sha256sum /tmp/gilla.apk
+
+      - name: Manifest badging
+        run: |
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)"
+          "$BT/aapt2" dump badging /tmp/gilla.apk | head -n 45 || true
+          echo "---- permissions ----"
+          "$BT/aapt2" dump permissions /tmp/gilla.apk | head -n 60 || true
+
+      - name: Analyze APK structure and strings
+        run: python3 gilla-mod/tools/analyze_apk.py /tmp/gilla.apk | tee gilla-analysis.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gilla-analysis
+          path: gilla-analysis.txt
