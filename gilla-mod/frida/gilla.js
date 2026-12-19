@@ -490,6 +490,102 @@
     scanMeta: function () { return scanDecryptedMetadata(); }
   };
 
+  // ---- hide Frida from the game ----------------------------------------------
+  // Renames Frida's threads (gum-js-loop / pool-frida / gmain) and serves a
+  // filtered /proc/self/maps (lines with frida / gum / linjector removed) to
+  // anything that opens it.
+  function hideFrida() {
+    try {
+      var neutral = ['UnityMain', 'GLThread', 'Binder:1_1', 'Worker 0', 'Jit thread'];
+      var renamed = 0;
+      try {
+        var threads = Process.enumerateThreads();
+        for (var i = 0; i < threads.length; i++) {
+          var p = '/proc/self/task/' + threads[i].id + '/comm';
+          var comm = '';
+          try { comm = new File(p, 'r').readAll().trim(); } catch (e) {}
+          if (/frida|gum|linjector/i.test(comm)) {
+            try {
+              var tf = new File(p, 'w');
+              tf.write(neutral[renamed % neutral.length] + '\n');
+              tf.flush();
+              tf.close();
+              renamed++;
+            } catch (e) {}
+          }
+        }
+      } catch (e) {}
+      if (renamed) LOG('hideFrida: renamed ' + renamed + ' Frida thread(s)');
+
+      var cleanPath = '/data/local/tmp/.gilla_maps';
+      var libc = getMod('libc.so');
+      var fnOpen = null;
+      var fnClose = null;
+      var pOpen = expIn(libc, 'open');
+      var pOpenat = expIn(libc, 'openat');
+      var pClose = expIn(libc, 'close');
+      if (pOpen) fnOpen = new NativeFunction(pOpen, 'int', ['pointer', 'int']);
+      if (pClose) fnClose = new NativeFunction(pClose, 'int', ['int']);
+      var cleanPtr = Memory.allocUtf8String(cleanPath);
+      function writeCleanMaps() {
+        try {
+          var raw = new File('/proc/self/maps', 'r').readAll();
+          var lines = raw.split('\n');
+          var out = [];
+          for (var j = 0; j < lines.length; j++) {
+            var line = lines[j];
+            if (!line) continue;
+            if (/frida|gum-js|gum_js|linjector|re\.frida/i.test(line)) continue;
+            out.push(line);
+          }
+          var f = new File(cleanPath, 'w');
+          f.write(out.join('\n') + '\n');
+          f.flush();
+          f.close();
+        } catch (e) {}
+      }
+      function isSelfMaps(pp) {
+        try {
+          if (pp.isNull()) return false;
+          var s = pp.readCString();
+          if (!s) return false;
+          if (s === '/proc/self/maps') return true;
+          var m = /^\/proc\/(\d+)\/maps$/.exec(s);
+          return !!m && m[1] === String(Process.id);
+        } catch (e) { return false; }
+      }
+      function hookOpen(fn, pathIndex) {
+        if (!fn || !fnOpen) return;
+        try {
+          Interceptor.attach(fn, {
+            onEnter: function (args) {
+              this.__maps = isSelfMaps(args[pathIndex]);
+              if (this.__maps) writeCleanMaps();
+            },
+            onLeave: function (retval) {
+              if (!this.__maps || !fnOpen) return;
+              try {
+                var fd = retval.toInt32();
+                if (fd < 0) return;
+                if (fnClose) fnClose(fd);
+                var nfd = fnOpen(cleanPtr, 0);
+                if (nfd >= 0) retval.replace(ptr(nfd));
+              } catch (e) {}
+            }
+          });
+        } catch (e) {}
+      }
+      if (pOpenat || pOpen) {
+        writeCleanMaps();
+        hookOpen(pOpenat, 1);
+        hookOpen(pOpen, 0);
+        LOG('hideFrida: filtered /proc/self/maps active');
+      }
+    } catch (e) {
+      LOG('hideFrida failed: ' + e);
+    }
+  }
+
   // Handy from the frida CLI prompt (the script is an IIFE, so expose these).
   globalThis.gillaMod = {
     scanMeta: scanDecryptedMetadata,
@@ -498,9 +594,11 @@
     list: listClasses,
     hookAll: hookAll,
     unhookAll: unhookAll,
-    call: callMethod
+    call: callMethod,
+    hideFrida: hideFrida
   };
 
   LOG('script loaded');
+  hideFrida();
   start();
 })();
