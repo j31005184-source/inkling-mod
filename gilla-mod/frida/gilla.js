@@ -6,25 +6,23 @@
 //
 // Gilla is Unity IL2CPP, but its global-metadata.dat is wrapped in a custom
 // "GMW1" format (libgmw.so / GillaMeta) so file-based dumpers fail on it.
-// This script instead talks to the IL2CPP C API exported from libil2cpp.so at
-// runtime (libil2cpp resolves the classes itself), so it works on the wrapped
-// metadata.
+// This script talks to the IL2CPP C API exported from libil2cpp.so at runtime.
 //
-// What it does:
-//   * waits for the IL2CPP domain and finds the Assembly-CSharp image
-//   * dumps every class whose name matches Stash/Level/Menu/Owned/Outfit/
-//     Monster/PlayFab/Item/Integrity/NetGuard/Backpack/Purchases/Quests ...
-//     with its fields (name, offset) and methods (name, argc, pointer)
-//   * hooks all methods of those classes and logs the calls
-//   * rpc.exports.list(pattern)        list matching classes + fields + methods
-//   * rpc.exports.dump()              write the dump to /data/local/tmp/gilla-dump.txt
-//   * rpc.exports.hookAll()           hook every method of the matching classes
-//   * rpc.exports.unhookAll()
-//   * rpc.exports.call(cls, method, argc)   il2cpp_runtime_invoke a static method
+// Fixes in this version:
+//   * export lookup works on Frida 16 and Frida 17 (Module.findExportByName
+//     was removed as a static in Frida 17 — module.findExportByName is used
+//     first, with every older/newer variant as fallback).
+//   * the "missing export" log is printed once, after libil2cpp.so is loaded,
+//     and lists the il2cpp-ish exports the module actually has.
+//   * Y on the left controller (Android KEYCODE_BUTTON_Y = 100 through
+//     AInputQueue_getEvent) calls the game's ModMenu: hook/call helper.
 //
-// The dump tells us the real method/field names (for example GillaStash,
-// GillaLevel, GillaOwned, GillaMonsterSkins, ModMenu, GillaPlayFabRoute) so the
-// next step can call the right setter / dupe function directly.
+// rpc.exports:
+//   list(pattern)                     classes + fields + methods matching a regex
+//   dump(pattern)                     text dump of the match
+//   hookAll(pattern) / unhookAll()
+//   call(cls, method, argc)           il2cpp_runtime_invoke a static method
+//   menu()                            toggle the ModMenu (same as left Y)
 
 (function () {
   'use strict';
@@ -36,19 +34,59 @@
   var api = null;
   var image = null;
   var hooked = [];
+  var menuHooked = [];
+  var menuVisible = false;
+  var missingLogged = false;
+  var apiTries = 0;
+
+  function getMod(name) {
+    try { var m = Process.findModuleByName(name); if (m) return m; } catch (e) {}
+    try { var m2 = Process.getModuleByName(name); if (m2) return m2; } catch (e) {}
+    return null;
+  }
+
+  function expIn(mod, name) {
+    if (!mod) return null;
+    try { var a = mod.findExportByName(name); if (a) return a; } catch (e) {}
+    try { var b = mod.getExportByName(name); if (b) return b; } catch (e) {}
+    return null;
+  }
 
   function exp(name) {
-    var p = null;
-    try { p = Module.findExportByName('libil2cpp.so', name); } catch (e) {}
-    if (p === null) {
-      try { p = Module.findExportByName(null, name); } catch (e) {}
-    }
-    return p;
+    var p = expIn(getMod('libil2cpp.so'), name);
+    if (p) return p;
+    try { p = Module.findExportByName('libil2cpp.so', name); if (p) return p; } catch (e) {}
+    try { p = Module.getExportByName('libil2cpp.so', name); if (p) return p; } catch (e) {}
+    try { p = Module.findGlobalExportByName(name); if (p) return p; } catch (e) {}
+    try { p = Module.getGlobalExportByName(name); if (p) return p; } catch (e) {}
+    try { p = Module.findExportByName(null, name); if (p) return p; } catch (e) {}
+    return null;
+  }
+
+  function libandroidExp(name) {
+    var p = expIn(getMod('libandroid.so'), name);
+    if (p) return p;
+    try { p = Module.findExportByName('libandroid.so', name); if (p) return p; } catch (e) {}
+    try { p = Module.findExportByName(null, name); if (p) return p; } catch (e) {}
+    return null;
   }
 
   function cstr(p) {
     if (p === null || p.isNull()) return '';
     try { return p.readCString(); } catch (e) { return ''; }
+  }
+
+  function logLibExports() {
+    try {
+      var mod = getMod('libil2cpp.so');
+      if (!mod) { LOG('libil2cpp.so is not loaded'); return; }
+      var list = mod.enumerateExports().map(function (e) { return e.name; });
+      var il2 = list.filter(function (n) { return n.indexOf('il2cpp') !== -1; });
+      LOG('libil2cpp.so has ' + list.length + ' exports, ' + il2.length + ' il2cpp-name ones: ' +
+          il2.slice(0, 80).join(', '));
+    } catch (e) {
+      LOG('enumerateExports failed: ' + e);
+    }
   }
 
   function initApi() {
@@ -62,9 +100,15 @@
       'il2cpp_class_get_method_from_name', 'il2cpp_class_from_name', 'il2cpp_runtime_invoke'
     ];
     var p = {};
+    var missing = [];
     for (var i = 0; i < names.length; i++) {
       p[names[i]] = exp(names[i]);
-      if (p[names[i]] === null) LOG('missing export ' + names[i]);
+      if (p[names[i]] === null) missing.push(names[i]);
+    }
+    if (missing.length && !missingLogged && getMod('libil2cpp.so')) {
+      missingLogged = true;
+      LOG('missing exports: ' + missing.join(', '));
+      logLibExports();
     }
     if (!p.il2cpp_domain_get || !p.il2cpp_domain_get_assemblies || !p.il2cpp_assembly_get_image ||
         !p.il2cpp_class_get_name || !p.il2cpp_class_get_fields || !p.il2cpp_class_get_methods) {
@@ -89,6 +133,7 @@
     a.classFromName = p.il2cpp_class_from_name ? new NativeFunction(p.il2cpp_class_from_name, 'pointer', ['pointer', 'pointer', 'pointer']) : null;
     a.runtimeInvoke = p.il2cpp_runtime_invoke ? new NativeFunction(p.il2cpp_runtime_invoke, 'pointer', ['pointer', 'pointer', 'pointer', 'pointer']) : null;
     api = a;
+    LOG('IL2CPP API resolved');
     return true;
   }
 
@@ -160,7 +205,6 @@
       }
       return out;
     }
-    // Fallback: known game classes from RuntimeInitializeOnLoads.json.
     var known = ['GillaStash', 'GillaStashSave', 'GillaLevel', 'GillaLevelPanel', 'GillaOwned', 'GillaOutfits',
       'GillaPurchases', 'GillaMonsterSkins', 'MonsterChoice', 'ModMenu', 'ModMenuAccess', 'GillaPlayFabRoute',
       'GillaItemCheat', 'GillaItemProof', 'GillaIntegrity', 'GillaNetGuard', 'GillaNetWatch', 'GillaBackpack',
@@ -210,36 +254,39 @@
     return lines.join('\n');
   }
 
+  function hookClassMethods(c) {
+    var count = 0;
+    for (var j = 0; j < c.methods.length; j++) {
+      var m = c.methods[j];
+      if (m.code.isNull()) continue;
+      (function (cls, name, code, argc) {
+        try {
+          var listener = Interceptor.attach(code, {
+            onEnter: function (args) {
+              this.__m = cls + '.' + name;
+              var a = [];
+              for (var n = 0; n < Math.min(argc, 4); n++) a.push(args[n].toString());
+              if (a.length) LOG('-> ' + this.__m + '(' + a.join(', ') + ')');
+            },
+            onLeave: function (retval) {
+              LOG('<- ' + this.__m + ' = ' + retval);
+            }
+          });
+          hooked.push(listener);
+          count++;
+        } catch (e) {
+          LOG('attach failed ' + cls + '.' + name + ': ' + e);
+        }
+      })(c.name, m.name, m.code, m.argc);
+    }
+    return count;
+  }
+
   function hookAll(pattern) {
     if (!findAssemblyCSharp()) { LOG('Assembly-CSharp not ready'); return; }
     var infos = listClasses(pattern);
     var count = 0;
-    for (var i = 0; i < infos.length; i++) {
-      var c = infos[i];
-      for (var j = 0; j < c.methods.length; j++) {
-        var m = c.methods[j];
-        if (m.code.isNull()) continue;
-        (function (cls, name, code, argc) {
-          try {
-            var listener = Interceptor.attach(code, {
-              onEnter: function (args) {
-                this.__m = cls + '.' + name;
-                var a = [];
-                for (var n = 0; n < Math.min(argc, 4); n++) a.push(args[n].toString());
-                if (a.length) LOG('-> ' + this.__m + '(' + a.join(', ') + ')');
-              },
-              onLeave: function (retval) {
-                LOG('<- ' + this.__m + ' = ' + retval);
-              }
-            });
-            hooked.push(listener);
-            count++;
-          } catch (e) {
-            LOG('attach failed ' + cls + '.' + name + ': ' + e);
-          }
-        })(c.name, m.name, m.code, m.argc);
-      }
-    }
+    for (var i = 0; i < infos.length; i++) count += hookClassMethods(infos[i]);
     LOG('hooked ' + count + ' methods');
   }
 
@@ -252,7 +299,7 @@
   }
 
   function callMethod(className, methodName, argc) {
-    if (!findAssemblyCSharp() || !api.classFromName) {
+    if (!findAssemblyCSharp() || !api.classFromName || !api.classGetMethodFromName || !api.runtimeInvoke) {
       LOG('Assembly-CSharp / il2cpp_class_from_name not available');
       return null;
     }
@@ -268,21 +315,98 @@
     return ret;
   }
 
-  var tries = 0;
+  // ---- ModMenu (the game ships a ModMenu + ModMenuAccess class) -------------
+  function hookModMenuOnce() {
+    if (menuHooked.length || !findAssemblyCSharp()) return;
+    var infos = listClasses('^(ModMenu|ModMenuAccess)$');
+    if (!infos.length) {
+      LOG('ModMenu class not found in Assembly-CSharp');
+      return;
+    }
+    for (var i = 0; i < infos.length; i++) {
+      var c = infos[i];
+      var line = 'class ' + c.name + ': ';
+      for (var j = 0; j < c.methods.length; j++) line += c.methods[j].name + '(' + c.methods[j].argc + ') ';
+      LOG(line);
+      var n = hookClassMethods(c);
+      menuHooked.push(c.name + ':' + n);
+    }
+  }
+
+  function toggleModMenu() {
+    if (!findAssemblyCSharp()) { LOG('ModMenu: Assembly-CSharp not ready'); return; }
+    hookModMenuOnce();
+    var classes = listClasses('^ModMenu$');
+    if (!classes.length) { LOG('ModMenu: class not found'); return; }
+    var c = classes[0];
+    var pick = null;
+    for (var i = 0; i < c.methods.length; i++) {
+      var m = c.methods[i];
+      if (m.argc === 0 && /^(Toggle|Show|Open|Hide|SetActive|Enable|Boot|Awake)/i.test(m.name)) {
+        pick = m;
+        break;
+      }
+    }
+    if (!pick) {
+      LOG('ModMenu: no parameterless toggle-ish method; methods: ' +
+          c.methods.map(function (m) { return m.name + '(' + m.argc + ')'; }).join(', '));
+      return;
+    }
+    menuVisible = !menuVisible;
+    LOG('ModMenu: calling ' + pick.name + ' (left-controller Y)');
+    callMethod('ModMenu', pick.name, pick.argc);
+  }
+
+  // ---- Y on the left controller (Android KEYCODE_BUTTON_Y = 100) --------------
+  function hookYButton() {
+    var pGet = libandroidExp('AInputQueue_getEvent');
+    var pType = libandroidExp('AInputEvent_getType');
+    var pKeyCode = libandroidExp('AKeyEvent_getKeyCode');
+    var pAction = libandroidExp('AKeyEvent_getAction');
+    var pRepeat = libandroidExp('AKeyEvent_getRepeatCount');
+    if (!pGet || !pType || !pKeyCode || !pAction || !pRepeat) {
+      LOG('input queue exports not found (AInputQueue_getEvent etc.)');
+      return;
+    }
+    var fnType = new NativeFunction(pType, 'int', ['pointer']);
+    var fnKey = new NativeFunction(pKeyCode, 'int', ['pointer']);
+    var fnAction = new NativeFunction(pAction, 'int', ['pointer']);
+    var fnRepeat = new NativeFunction(pRepeat, 'int', ['pointer']);
+    try {
+      Interceptor.attach(pGet, {
+        onEnter: function (args) { this.__out = args[1]; },
+        onLeave: function () {
+          try {
+            var ev = this.__out.readPointer();
+            if (ev.isNull()) return;
+            if (fnType(ev) !== 1) return;               // AINPUT_EVENT_TYPE_KEY
+            if (fnKey(ev) !== 100) return;              // AKEYCODE_BUTTON_Y
+            if (fnAction(ev) !== 0 || fnRepeat(ev) !== 0) return;  // DOWN, first press
+            LOG('Y on the left controller');
+            toggleModMenu();
+          } catch (e) {}
+        }
+      });
+      LOG('Y (left controller) hooked');
+    } catch (e) {
+      LOG('Y hook failed: ' + e);
+    }
+  }
+
   function start() {
     if (!initApi()) {
-      if (++tries > 240) { LOG('libil2cpp.so exports not found; giving up'); return; }
+      if (++apiTries > 600) { LOG('libil2cpp.so IL2CPP exports not found; giving up'); return; }
       setTimeout(start, 500);
       return;
     }
     var dom = api.domainGet();
     if (dom.isNull()) {
-      if (++tries > 600) { LOG('IL2CPP domain never came up'); return; }
+      if (++apiTries > 1200) { LOG('IL2CPP domain never came up'); return; }
       setTimeout(start, 500);
       return;
     }
     if (!findAssemblyCSharp()) {
-      if (++tries > 600) { LOG('Assembly-CSharp image never came up'); return; }
+      if (++apiTries > 1200) { LOG('Assembly-CSharp image never came up'); return; }
       setTimeout(start, 500);
       return;
     }
@@ -298,6 +422,8 @@
     } catch (e) {
       LOG('file write failed: ' + e);
     }
+    hookModMenuOnce();
+    hookYButton();
   }
 
   rpc.exports = {
@@ -314,7 +440,8 @@
     dump: function (pattern) { return dumpText(pattern); },
     hookAll: function (pattern) { hookAll(pattern); return hooked.length; },
     unhookAll: function () { unhookAll(); return true; },
-    call: function (cls, method, argc) { var r = callMethod(cls, method, argc || 0); return r ? r.toString() : null; }
+    call: function (cls, method, argc) { var r = callMethod(cls, method, argc || 0); return r ? r.toString() : null; },
+    menu: function () { toggleModMenu(); return menuVisible; }
   };
 
   LOG('script loaded');

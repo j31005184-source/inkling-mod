@@ -7,6 +7,7 @@ on:
       - 'gilla-mod/tools/analyze_apk.py'
       - 'gilla-mod/tools/analyze2.py'
       - 'gilla-mod/tools/analyze3.py'
+      - 'gilla-mod/tools/list_exports.py'
       - '.github/workflows/gilla-analyze.yml'
 
 permissions:
@@ -62,7 +63,8 @@ jobs:
           python3 gilla-mod/tools/analyze_apk.py /tmp/gilla.apk > gilla-mod/analysis/latest.txt
           python3 gilla-mod/tools/analyze2.py /tmp/gilla.apk > gilla-mod/analysis/deep.txt
           python3 gilla-mod/tools/analyze3.py /tmp/gilla.apk > gilla-mod/analysis/deep2.txt
-          { cat gilla-mod/analysis/manifest.txt; echo; cat gilla-mod/analysis/latest.txt; echo; cat gilla-mod/analysis/deep.txt; echo; cat gilla-mod/analysis/deep2.txt; } > gilla-mod/analysis/report.txt
+          python3 gilla-mod/tools/list_exports.py /tmp/gilla.apk > gilla-mod/analysis/exports.txt
+          { cat gilla-mod/analysis/manifest.txt; echo; cat gilla-mod/analysis/latest.txt; echo; cat gilla-mod/analysis/deep.txt; echo; cat gilla-mod/analysis/deep2.txt; echo; cat gilla-mod/analysis/exports.txt; } > gilla-mod/analysis/report.txt
           wc -l gilla-mod/analysis/report.txt
           head -n 40 gilla-mod/analysis/report.txt
 
