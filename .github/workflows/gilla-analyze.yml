@@ -7,6 +7,9 @@ on:
       - 'gilla-mod/tools/analyze_apk.py'
       - '.github/workflows/gilla-analyze.yml'
 
+permissions:
+  contents: write
+
 jobs:
   analyze:
     runs-on: ubuntu-latest
@@ -43,14 +46,37 @@ jobs:
       - name: Manifest badging
         run: |
           BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)"
-          "$BT/aapt2" dump badging /tmp/gilla.apk | head -n 45 || true
-          echo "---- permissions ----"
-          "$BT/aapt2" dump permissions /tmp/gilla.apk | head -n 60 || true
+          mkdir -p gilla-mod/analysis
+          {
+            echo "== manifest (aapt2 dump badging) =="
+            "$BT/aapt2" dump badging /tmp/gilla.apk 2>&1 | head -n 45 || true
+            echo "== permissions =="
+            "$BT/aapt2" dump permissions /tmp/gilla.apk 2>&1 | head -n 60 || true
+          } > gilla-mod/analysis/manifest.txt
+          cat gilla-mod/analysis/manifest.txt
 
       - name: Analyze APK structure and strings
-        run: python3 gilla-mod/tools/analyze_apk.py /tmp/gilla.apk | tee gilla-analysis.txt
+        run: |
+          python3 gilla-mod/tools/analyze_apk.py /tmp/gilla.apk > gilla-mod/analysis/latest.txt
+          { cat gilla-mod/analysis/manifest.txt; echo; cat gilla-mod/analysis/latest.txt; } > gilla-mod/analysis/report.txt
+          wc -l gilla-mod/analysis/report.txt
+          head -n 120 gilla-mod/analysis/report.txt
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload the report as an artifact
+        uses: actions/upload-artifact@v4
         with:
           name: gilla-analysis
-          path: gilla-analysis.txt
+          path: gilla-mod/analysis/report.txt
+
+      - name: Commit the report to the repo so it can be read
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add gilla-mod/analysis/report.txt
+          if git diff --cached --quiet; then
+            echo "report unchanged"
+          else
+            git commit -m "Update Gilla APK analysis report"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
