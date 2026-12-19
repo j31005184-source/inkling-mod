@@ -490,6 +490,17 @@
     scanMeta: function () { return scanDecryptedMetadata(); }
   };
 
+  // Handy from the frida CLI prompt (the script is an IIFE, so expose these).
+  globalThis.gillaMod = {
+    scanMeta: scanDecryptedMetadata,
+    menu: toggleModMenu,
+    dump: dumpText,
+    list: listClasses,
+    hookAll: hookAll,
+    unhookAll: unhookAll,
+    call: callMethod
+  };
+
   LOG('script loaded');
   start();
 })();

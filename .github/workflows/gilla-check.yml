@@ -26,3 +26,6 @@ jobs:
 
       - name: Installer script syntax (bash -n)
         run: bash -n gilla-mod/server/install_proxy.sh
+
+      - name: Frida runner script syntax (bash -n)
+        run: bash -n gilla-mod/frida/run.sh
