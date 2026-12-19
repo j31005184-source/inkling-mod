@@ -386,3 +386,346 @@ entries: 496, uncompressed: 1048506266 bytes
       1  xPn
       1  xPK
       1  xphs
+
+== assets/bin/Data entries ==
+      115716  assets/bin/Data/0000000000000000f000000000000000
+         396  assets/bin/Data/0143c5b21b48c1643bc5417c60bbf848
+        6688  assets/bin/Data/11afcefb10ae2c9419d6b4caa55d40e1
+         460  assets/bin/Data/1ec126759b5c26e4580c120d6b286bd1
+        3552  assets/bin/Data/1ede091b7c4507542a31c459cd0906a9
+        9348  assets/bin/Data/228d7ccc366aedd418255f226468a713
+         500  assets/bin/Data/22f4050db2c2d9845b653f77e69cfbbc
+       17702  assets/bin/Data/263715e07c0174a4ca77394a4e622501
+       10504  assets/bin/Data/27dcb9d621772a649a130fb0c22878c4
+         268  assets/bin/Data/30a8575e1d4cc4e01a88ffbf4f973d80
+       19342  assets/bin/Data/3156b267e327089498f23457ec6138da
+       11608  assets/bin/Data/33830becefc00494db1fe55a77f63f62
+        9728  assets/bin/Data/40064c560790944488d5616025a267f2
+      158704  assets/bin/Data/464ca14f3cfaf433582758afa13a9473
+        9008  assets/bin/Data/488491a14dff2924db58a2ddc0b9e26f
+         268  assets/bin/Data/4ff996e3a0a5743a3987ab6231160665
+         296  assets/bin/Data/5695904020f064fdab5ad265b274a616
+        8120  assets/bin/Data/5a6aaaf03bf583c4e9adee705d3255d7
+      168962  assets/bin/Data/5b587a998c6994e4a9a7e724729f140e
+        8708  assets/bin/Data/5e40fb83fb78c7c4f8446062680659f8
+      158704  assets/bin/Data/6344bf96fbda94141a525046d088fb23
+         328  assets/bin/Data/698b2db098268c640929a7b8090a31eb
+         432  assets/bin/Data/6b1304928eb2feb45b549349716992ae
+         396  assets/bin/Data/70d1a6407fa29bb44b936d5325490696
+      158704  assets/bin/Data/7e4b97337334f42d2a700647fd938234
+         416  assets/bin/Data/7fb06837455a75b41818c12ea0727327
+      271672  assets/bin/Data/8547ec39534635c4289065e5c5033f43
+        6632  assets/bin/Data/86212504c7e9f468db2300dc5932dc17
+         396  assets/bin/Data/8cb4d6fee77fd4ee6895f08b240d625f
+        8240  assets/bin/Data/8f14e15b2825c714fa545a42f3b23e76
+        8984  assets/bin/Data/95954d85090a72541b13d38f1b2175b5
+       19456  assets/bin/Data/96d0db92ca5d2f74292df89293b3f6b9
+         348  assets/bin/Data/978bbcf5050244f1b95128c04103f628
+        6568  assets/bin/Data/9cb691ed12f573842860b94cad8331e1
+        1400  assets/bin/Data/9e681d72af00a0141abf21c3ee8e5f22
+    15941396  assets/bin/Data/Managed/Metadata/global-metadata.dat
+         900  assets/bin/Data/Managed/Resources/Newtonsoft.Json.dll-resources.dat
+       93718  assets/bin/Data/Managed/Resources/System.Data.dll-resources.dat
+       25453  assets/bin/Data/Managed/Resources/System.Drawing.dll-resources.dat
+      337563  assets/bin/Data/Managed/Resources/mscorlib.dll-resources.dat
+     3750432  assets/bin/Data/Resources/unity default resources
+     1129780  assets/bin/Data/Resources/unity_builtin_extra
+       30144  assets/bin/Data/RuntimeInitializeOnLoads.json
+        5624  assets/bin/Data/ScriptingAssemblies.json
+         250  assets/bin/Data/UnitySubsystems/UnityOpenXR/UnitySubsystemsManifest.json
+       44604  assets/bin/Data/a1e670b12d157a24591e964a6da5f435
+         444  assets/bin/Data/a1e97cbf2538241b691aae8243b5fb10
+      112906  assets/bin/Data/a4ed52b30ac954791b7f3c691f1a348e
+        5424  assets/bin/Data/acaa8fae13d2a8f499f4348abea57706
+      158704  assets/bin/Data/b3fd87e2e956e41b0b43f76bb50a4934
+         416  assets/bin/Data/b4f9ad51c9dc6874eaf44427e0994289
+         460  assets/bin/Data/bbb235fff4f48426b863b36058ab66d2
+         710  assets/bin/Data/boot.config
+        3008  assets/bin/Data/c22777d6e868e4f2fb421913386b154e
+        7472  assets/bin/Data/c26db15b9a2ed4b2ebefefd26ce85ae1
+         204  assets/bin/Data/c6ce1460b7e0ece4aa2cb1d38356d3ea
+        1088  assets/bin/Data/c81298f90f898f34389656438e31fd17
+        5556  assets/bin/Data/c84d57d423a2042eb92da86f9fa670a3
+        7352  assets/bin/Data/c8e6491bd4f0c1a4bb9bb2571f5670fa
+       12828  assets/bin/Data/c9c6013d1c79ae94e943677de3fa64a2
+      168962  assets/bin/Data/cd47be5e43c45cb4e9341fe41d571689
+        3632  assets/bin/Data/cfa7edf01005f4e338d973cea2f6eab3
+         296  assets/bin/Data/d62011a9ebc90da4da8e7875958c5ff0
+        5628  assets/bin/Data/da07703fcc09f8d4799221050659bd55
+       38072  assets/bin/Data/dc296ca951e905046b3a3091e4f5daac
+         396  assets/bin/Data/eae7185451278b54bb78d0d5ff3f9452
+        8580  assets/bin/Data/ed6dc841b3679da48aced99029a36e1e
+       14416  assets/bin/Data/ef9a6bbd61cfeba48ab6ebf87d42c360
+       66264  assets/bin/Data/f1d1c39e77165064eab207591c6c3c02
+        3664  assets/bin/Data/f27875ebd29c24d40ab5eed40a0e495d
+       11304  assets/bin/Data/f957caf07a2db6c42a47af8afe519d8f
+      283348  assets/bin/Data/globalgamemanagers
+     1048576  assets/bin/Data/globalgamemanagers.assets.split0
+     1048576  assets/bin/Data/globalgamemanagers.assets.split1
+     1048576  assets/bin/Data/globalgamemanagers.assets.split2
+     1048576  assets/bin/Data/globalgamemanagers.assets.split3
+     1048576  assets/bin/Data/globalgamemanagers.assets.split4
+     1048576  assets/bin/Data/globalgamemanagers.assets.split5
+     1048576  assets/bin/Data/globalgamemanagers.assets.split6
+      780072  assets/bin/Data/globalgamemanagers.assets.split7
+        5124  assets/bin/Data/level0
+     1048576  assets/bin/Data/sharedassets0.assets.split0
+      942892  assets/bin/Data/sharedassets0.assets.split1
+      353952  assets/bin/Data/sharedassets0.resource
+          36  assets/bin/Data/unity_app_guid
+
+== assets/bin/Data/RuntimeInitializeOnLoads.json (30144 chars) ==
+total 0 entries, game entries 0
+
+== assets/bin/Data/ScriptingAssemblies.json (5624 chars) ==
+assemblies: UnityEngine.dll, Unity.Scripting.dll, UnityEngine.AIModule.dll, UnityEngine.ARModule.dll, UnityEngine.AccessibilityModule.dll, UnityEngine.AdaptivePerformanceModule.dll, UnityEngine.AndroidJNIModule.dll, UnityEngine.AnimationModule.dll, UnityEngine.AssetBundleModule.dll, UnityEngine.AudioModule.dll, UnityEngine.ClothModule.dll, UnityEngine.ContentLoadModule.dll, UnityEngine.CoreModule.dll, UnityEngine.CrashReportingModule.dll, UnityEngine.DSPGraphModule.dll, UnityEngine.DirectorModule.dll, UnityEngine.GIModule.dll, UnityEngine.GameCenterModule.dll, UnityEngine.GraphicsStateCollectionSerializerModule.dll, UnityEngine.GridModule.dll, UnityEngine.HierarchyModule.dll, UnityEngine.HierarchyCoreModule.dll, UnityEngine.HotReloadModule.dll, UnityEngine.IMGUIModule.dll, UnityEngine.IdentifiersModule.dll, UnityEngine.ImageConversionModule.dll, UnityEngine.InputModule.dll, UnityEngine.InputForUIModule.dll, UnityEngine.InputLegacyModule.dll, UnityEngine.InsightsModule.dll, UnityEngine.JSONSerializeModule.dll, UnityEngine.LocalizationModule.dll, UnityEngine.MarshallingModule.dll, UnityEngine.MathematicsModule.dll, UnityEngine.MultiplayerModule.dll, UnityEngine.ParticleSystemModule.dll, UnityEngine.PerformanceReportingModule.dll, UnityEngine.PhysicsModule.dll, UnityEngine.Physics2DModule.dll, UnityEngine.PhysicsBackendPhysXModule.dll, UnityEngine.PhysicsCore2DModule.dll, UnityEngine.PropertiesModule.dll, UnityEngine.RenderAs2DModule.dll, UnityEngine.RuntimeInitializeOnLoadManagerInitializerModule.dll, UnityEngine.ScreenCaptureModule.dll, UnityEngine.ScriptingModule.dll, UnityEngine.ShaderVariantAnalyticsModule.dll, UnityEngine.SharedInternalsModule.dll, UnityEngine.SpriteMaskModule.dll, UnityEngine.SpriteShapeModule.dll, UnityEngine.StreamingModule.dll, UnityEngine.SubstanceModule.dll, UnityEngine.SubsystemsModule.dll, UnityEngine.TLSModule.dll, UnityEngine.TerrainModule.dll, UnityEngine.TerrainPhysicsModule.dll, UnityEngine.TextCoreFontEngineModule.dll, UnityEngine.TextCoreTextEngineModule.dll, UnityEngine.TextRenderingModule.dll, UnityEngine.TilemapModule.dll, UnityEngine.U2DRuntimeModule.dll, UnityEngine.UIModule.dll, UnityEngine.UIElementsModule.dll, UnityEngine.UmbraModule.dll, UnityEngine.UnityAnalyticsModule.dll, UnityEngine.UnityAnalyticsCommonModule.dll, UnityEngine.UnityConnectModule.dll, UnityEngine.UnityConsentModule.dll, UnityEngine.UnityCurlModule.dll, UnityEngine.UnityWebRequestModule.dll, UnityEngine.UnityWebRequestAssetBundleModule.dll, UnityEngine.UnityWebRequestAudioModule.dll, UnityEngine.UnityWebRequestTextureModule.dll, UnityEngine.UnityWebRequestWWWModule.dll, UnityEngine.VFXModule.dll, UnityEngine.VectorGraphicsModule.dll, UnityEngine.VehiclesModule.dll, UnityEngine.VideoModule.dll, UnityEngine.WindModule.dll, UnityEngine.XRModule.dll, Assembly-CSharp.dll, Fusion.Unity.dll, glTFast.dll, glTFast.Documentation.Examples.dll, glTFast.dots.dll, glTFast.Export.dll, glTFast.Newtonsoft.dll, LIV.LCK.dll, LIV.LCK.Streaming.dll, LIV.LCKCore.dll, LIV.LCKCore.ThirdParty.MessagePack.dll, LIV.NativeAudioBridge.dll, NativeGallery.dll, Oculus.Platform.dll, Photon.Realtime.dll, PhotonVoice.API.dll, PhotonVoice.dll, PhotonVoice.Fusion.dll, PlayFab.dll, Unity.AI.Navigation.dll, Unity.Burst.dll, Unity.Collections.dll, Unity.InputSystem.dll, Unity.InputSystem.ForUI.dll, Unity.InternalAPIEngineBridge.004.dll, Unity.InternalAPIEngineBridge.RenderPipelines.Core.Runtime.Shared.dll, Unity.Mathematics.dll, Unity.Multiplayer.Center.Common.dll, Unity.ProBuilder.Csg.dll, Unity.ProBuilder.dll, Unity.ProBuilder.KdTree.dll, Unity.ProBuilder.Poly2Tri.dll, Unity.ProBuilder.Stl.dll, Unity.RenderPipeline.Universal.ShaderLibrary.dll, Unity.RenderPipelines.Core.Runtime.dll, Unity.RenderPipelines.Core.Runtime.Shared.dll, Unity.RenderPipelines.Core.ShaderLibrary.dll, Unity.RenderPipelines.GPUDriven.Runtime.dll, Unity.RenderPipelines.ShaderGraph.ShaderGraphLibrary.dll, Unity.RenderPipelines.Universal.2D.Runtime.dll, Unity.RenderPipelines.Universal.Config.Runt
+
+== assets/gilla/content.bundle == size 208848218
+
+== assets/gilla/main.bundle == size 638998462
+
+== metadata head ==
+47 4d 57 31 01 00 00 00 00 00 10 00 d0 3d f3 00 00 00 00 00 10 00 00 00 12 bd 07 00 ca e9 13 2c a3 d1 1b 05 7b 11 6b b1 78 d3 24 43 1f 7c bc 49 6a 59 33 e9 52 dd 9a 93 cd 1c 6c 56 5e 3d 3f cb f3 7e 60 47 1a 82 25 2b 3b 3c b5 91 f5 e3 a2 3b 3e 6f d1 e5 ad 3b 7d 4d 24 37 a9 b1 cc ef f7 75
+entropy first 2MB: 8.0
+  Gilla at: -1
+  Stash at: -1
+  PlayFab at: -1
+  Photon at: -1
+  mscorlib at: -1
+  UnityEngine at: -1
+  System at: -1
+decompress zlib[4:]: error Error -3 while decompressing data: incorrect header check
+decompress zlib[8:]: error Error -3 while decompressing data: unknown compression method
+decompress raw-deflate[4:]: error Error -3 while decompressing data: invalid stored block lengths
+decompress gzip[4:]: BadGzipFile Not a gzipped file (b'\x01\x00')
+
+== lib/arm64-v8a/libUnityOpenXR.so url hosts ==
+     1  android.googlesource.com
+
+== lib/arm64-v8a/lib_burst_generated.so url hosts ==
+     1  android.googlesource.com
+
+== lib/arm64-v8a/libc++_shared.so url hosts ==
+     2  android.googlesource.com
+
+== lib/arm64-v8a/libgame.so url hosts ==
+     3  android.googlesource.com
+
+== lib/arm64-v8a/libgmw.so url hosts ==
+     1  android.googlesource.com
+
+== lib/arm64-v8a/libil2cpp.so url hosts ==
+     2  android.googlesource.com
+
+== lib/arm64-v8a/liblck_core.so url hosts ==
+     2  docs.rs
+     2  android.googlesource.com
+     1  AllocErrAssignedBugineseduployanKatakanaoverflow0.999999
+     1  ingest.twitch.tv
+     1  hending.liv.tv
+     1  failed
+
+== lib/arm64-v8a/liblck_rs.so url hosts ==
+     2  android.googlesource.com
+     1  docs.rs
+
+== lib/arm64-v8a/liblck_streaming_rs.so url hosts ==
+     1  docs.rs
+     1  android.googlesource.com
+
+== lib/arm64-v8a/libmain.so url hosts ==
+     1  android.googlesource.com
+
+== lib/arm64-v8a/libminirtmp.so url hosts ==
+     2  android.googlesource.com
+
+== lib/arm64-v8a/libnanosockets.so url hosts ==
+     2  android.googlesource.com
+
+== lib/arm64-v8a/libnative_microphone.so url hosts ==
+     1  docs.rs
+
+== lib/arm64-v8a/libngfx_rs.so url hosts ==
+     1  registry.khronos.org
+     1  android.googlesource.com
+
+== lib/arm64-v8a/libopus_egpv.so url hosts ==
+     2  android.googlesource.com
+
+== lib/arm64-v8a/libovrplatformloader.so url hosts ==
+     2  git.internal.tfbnw.net
+     1  android.googlesource.com
+
+== lib/arm64-v8a/libunity.so url hosts ==
+     2  curl.se
+
+== lib/arm64-v8a/libwebrtc-audio.so url hosts ==
+     2  android.googlesource.com
+
+== lib/arm64-v8a/libil2cpp.so keywords ==
+  PlayFab=1, Photon=5, PlayerPrefs=9
+
+== lib/arm64-v8a/libunity.so keywords ==
+  GetUserData=2, PlayerPrefs=11
+
+== lib/arm64-v8a/libgame.so interesting strings (10) ==
+   GameTextInput_setInputConnection
+   _ZN13GameTextInput18setInputConnectionEP8_jobject
+   com/google/androidgamesdk/gametextinput/InputConnection
+   setInputConnectionNative
+   (JLcom/google/androidgamesdk/gametextinput/InputConnection;)V
+   Android (7714059, based on r416183c1) clang version 12.0.8 (https://android.googlesource.c
+   Android (12470979, +pgo, +bolt, +lto, +mlgo, based on r522817c) clang version 18.0.3 (http
+   s://android.googlesource.com/toolchain/llvm-project d8003a456d14a3deb8054cdaa529ffbf02d9b2
+   Android (12470979, based on r522817c) clang version 18.0.3 (https://android.googlesource.c
+   .comment
+
+== lib/arm64-v8a/liblck_core.so interesting strings (1040) ==
+   release_connection
+   socket
+   connect
+   gethostname
+   kconnection.stateDecryptionFailedinstruction_addrm]
+   proxy-connectionNull pointer in Dash_Punctuation
+   _Squareconnection errorsignature_alg_idServerExtensionsRSA_PKCS1_SHA512 
+   AHTTP/3.0Armenianevent_idcallsite
+   Durationis_trialJsonUTF8HTTP/1.0ExtenderbopomofoUgariticResponse
+   09AZ__azbassavahCyrillicLinear_Btagbanwaif-matchreceivedhttp/1.1TooSmallextern "Proguardpo
+   rtmp_urlno_proxyCherokeecherokeegeorgiantifinaghBorrowedexporterabnormalmetadata
+   HTTP/1.1GurmukhiTai_Thammodel_id$
+   base_url
+   preinnerkehjseshTifinaghsymbolicbufferedHTTP/0.9Internal; state=template
+   https://AllocErrAssignedBugineseduployanKatakanaoverflow0.999999
+   lck_infoextenderDuployanhiraganaCONNECT ___rust_MetadataNO_COLOR/api/rpccpu_type
+   ?NO_PROXYgurmukhimahajaniIpv4AddrintervalNulErrorfile:///HTTP/2.0NoMemorygujaratiStreamIdR
+   userhttp of 
+   [0m15.0V6_1adlmAhombamubopobrahChamelbagrekhaniwchohostwasmreprname\x08    dashV4_1avstcar
+   (,C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tokio-1.48.0\src\fs\
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\addr2line-0.25.1\src\u
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\chrono-0.4.42\src\lib.
+   library/core/src/net/socket_addr.rs
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\hyper-1.8.1\src\body\i
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\hyper-1.8.1\src\error.
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\hyper-util-0.1.19\src\
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\ipnet-2.11.0\src\parse
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\regex-automata-0.4.13\
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\regex-automata-0.4.13\
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\regex-automata-0.4.13\
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\regex-syntax-0.8.8\src
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\hyper-util-0.1.19\src\
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\hyper-util-0.1.19\src\
+   client\legacy\connect\proxy\tunnel.rs
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\rustls-0.23.35\src\cry
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\regex-automata-0.4.13\
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\toml_edit-0.22.27\src\
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tower-0.5.2\src\retry\
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\time-0.3.44\src\intero
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\addr2line-0.25.1\src\l
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\h2-0.4.12\src\proto\st
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\iri-string-0.7.9\src\p
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\miniz_oxide-0.8.9\src\
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\regex-automata-0.4.13\
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\regex-automata-0.4.13\
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\regex-syntax-0.8.8\src
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\http-body-util-0.1.3\s
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\ring-0.17.14\src\io\wr
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\rustls-0.23.35\src\cli
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sentry-0.46.0\src\defa
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tokio-1.48.0\src\runti
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sharded-slab-0.1.7\src
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\rustls-webpki-0.103.8\
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\rustls-webpki-0.103.8\
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\indexmap-2.12.1\src\ma
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\lzma-rust2-0.13.0\src\
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\addr2line-0.25.1\src\f
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\h2-0.4.12\src\proto\st
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\h2-0.4.12\src\frame\se
+   C:\Users\sondr\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\lzma-rust2-0.13.0\src\
+
+== lib/arm64-v8a/liblck_rs.so interesting strings (23) ==
+   connection reset) when slicing `assertion `left 
+   .debug_types.dwohost unreachable{invalid syntax}
+   rtmp_url
+   C:\Users\blade\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cipher-0.5.0\src\strea
+   C:\Users\blade\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde_json-1.0.149\src
+   C:\Users\blade\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde_json-1.0.149\src
+   C:\Users\blade\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\parking_lot-0.12.5\src
+   C:\Users\blade\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\curve25519-dalek-4.1.3
+   C:\Users\blade\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\chacha20-0.10.0\src\li
+   C:\Users\blade\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\smallvec-1.15.1\src\li
+   C:\Users\blade\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\parking_lot_core-0.9.1
+   C:\Users\blade\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde_json-1.0.149\src
+   C:\Users\blade\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\rand_core-0.6.4\src\os
+   C:\Users\blade\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\curve25519-dalek-4.1.3
+   alidPublicKeyDecryptionFailedPublicKeyParseFailedInternalErrorConnectionNotInitializedInva
+   Node.js ES modules are not directly supported, see https://docs.rs/getrandom#nodejs-es-mod
+    to write whole bufferOsmessageErrorCustomerrorpermission deniedconnection refusednetwork 
+   unreachableconnection abortednot connectedaddress in useaddress not availablenetwork downb
+   niedConnectionRefusedConnectionResetHostUnreachableNetworkUnreachableConnectionAbortedNotC
+   Android (13989888, +pgo, +bolt, +lto, +mlgo, based on r563880c) clang version 21.0.0 (http
+   s://android.googlesource.com/toolchain/llvm-project 5e96669f06077099aa41290cdb4c5e6fa0f593
+   Android (13989888, based on r563880c) clang version 21.0.0 (https://android.googlesource.c
+   .comment
+
+== lib/arm64-v8a/liblck_streaming_rs.so interesting strings (33) ==
+   SetGlobalUrlOverride
+   SetStreamerUrlOverride
+   RTMP_IsConnected
+   no packets ready0123456789ABCDEFconnection reset) when slicing `assertion `left invalid pa
+   .debug_types.dwohost unreachable{invalid syntax}
+    right` failed: URL override set
+   rtmp_url
+   C:\Users\blade\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cipher-0.5.0\src\strea
+   C:\Users\blade\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde_json-1.0.149\src
+   C:\Users\blade\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde_json-1.0.149\src
+   C:\Users\blade\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\curve25519-dalek-4.1.3
+   C:\Users\blade\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\chacha20-0.10.0\src\li
+   C:\Users\blade\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\parking_lot_core-0.9.1
+   C:\Users\blade\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde_json-1.0.149\src
+   C:\Users\blade\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\rand_core-0.6.4\src\os
+   C:\Users\blade\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\curve25519-dalek-4.1.3
+   erCallbackFunctionSetGlobalUrlOverride: clearedSetGlobalUrlOverride: setSetGlobalUrlOverri
+   eamerUrlOverride called with null ctxSetStreamerUrlOverride: clearedSetStreamerUrlOverride
+   : setSetStreamerUrlOverride: invalid UTF-8: StartStreamer(width=, height=StartStreamer cal
+   PACITYformat_avcc: SPS too short ( bytes, need >= 4)RTMP metadata sent: RTMP connection in
+   itializedRTMP connection closedpacket data fits i32TryFromIntErrorCreating new StreamerCon
+   setclearedGlobal URL override lck_streaming_rs::streamerUsing global URL overrideFailed to
+    initialize auth: Failed to get streaming data: RTMP connection closedStarting stream...St
+   gVideo header sent ( bytes AVCC)URL override clearedFailed to send  packet: Packet interle
+   y initializedinvalid URL: RTMP connection failed () data (failed to send metadata (raw res
+    not authorized to streamauth error: RTMP connection lostfailed to send  interleaved packe
+   Node.js ES modules are not directly supported, see https://docs.rs/getrandom#nodejs-es-mod
+    to write whole bufferOsmessageErrorCustomerrorpermission deniedconnection refusednetwork 
+   unreachableconnection abortednot connectedaddress in useaddress not availablenetwork downb
+   edConnectionRefusedConnectionResetHostUnreachableNetworkUnreachableConnectionAbortedNotCon
+   Android (13989888, +pgo, +bolt, +lto, +mlgo, based on r563880c) clang version 21.0.0 (http
+   s://android.googlesource.com/toolchain/llvm-project 5e96669f06077099aa41290cdb4c5e6fa0f593
+   .comment
+
+== lib/arm64-v8a/libnanosockets.so interesting strings (26) ==
+   nanosockets_initialize
+   nanosockets_deinitialize
+   nanosockets_create
+   socket
+   nanosockets_destroy
+   nanosockets_bind
+   nanosockets_connect
+   connect
+   nanosockets_set_option
+   nanosockets_get_option
+   nanosockets_set_nonblocking
+   nanosockets_set_dontfragment
+   nanosockets_poll
+   nanosockets_send
+   nanosockets_receive
+   nanosockets_address_get
+   nanosockets_address_is_equal
+   nanosockets_address_set_ip
+   nanosockets_address_get_ip
+   nanosockets_address_set_hostname
+   nanosockets_address_get_hostname
+   libnanosockets.so
+   Android (13065274, based on r547379) clang version 20.0.0 (https://android.googlesource.co
+   Android (13065274, +pgo, +bolt, +lto, +mlgo, based on r547379) clang version 20.0.0 (https
+   ://android.googlesource.com/toolchain/llvm-project b718bcaf8c198c82f3021447d943401e3ab5bd5
+   .comment
