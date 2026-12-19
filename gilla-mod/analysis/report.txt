@@ -1,0 +1,388 @@
+== manifest (aapt2 dump badging) ==
+package: name='com.playgilla.gilla' versionCode='507154' versionName='0.1.0' platformBuildVersionName='14' platformBuildVersionCode='34' compileSdkVersion='34' compileSdkVersionCodename='14'
+install-location:'auto'
+minSdkVersion:'29'
+targetSdkVersion:'34'
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
+uses-permission: name='android.permission.RECORD_AUDIO'
+uses-permission: name='android.permission.MODIFY_AUDIO_SETTINGS'
+uses-permission: name='org.khronos.openxr.permission.OPENXR'
+uses-permission: name='org.khronos.openxr.permission.OPENXR_SYSTEM'
+uses-permission: name='com.playgilla.gilla.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+application-label:'Gilla'
+application-label-af:'Gilla'
+application-label-am:'Gilla'
+application-label-ar:'Gilla'
+application-label-as:'Gilla'
+application-label-az:'Gilla'
+application-label-be:'Gilla'
+application-label-bg:'Gilla'
+application-label-bn:'Gilla'
+application-label-bs:'Gilla'
+application-label-ca:'Gilla'
+application-label-cs:'Gilla'
+application-label-da:'Gilla'
+application-label-de:'Gilla'
+application-label-el:'Gilla'
+application-label-en-AU:'Gilla'
+application-label-en-CA:'Gilla'
+application-label-en-GB:'Gilla'
+application-label-en-IN:'Gilla'
+application-label-en-XC:'Gilla'
+application-label-es:'Gilla'
+application-label-es-US:'Gilla'
+application-label-et:'Gilla'
+application-label-eu:'Gilla'
+application-label-fa:'Gilla'
+application-label-fi:'Gilla'
+application-label-fr:'Gilla'
+application-label-fr-CA:'Gilla'
+application-label-gl:'Gilla'
+application-label-gu:'Gilla'
+application-label-hi:'Gilla'
+application-label-hr:'Gilla'
+application-label-hu:'Gilla'
+application-label-hy:'Gilla'
+== permissions ==
+package: com.playgilla.gilla
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
+uses-permission: name='android.permission.RECORD_AUDIO'
+uses-permission: name='android.permission.MODIFY_AUDIO_SETTINGS'
+uses-permission: name='org.khronos.openxr.permission.OPENXR'
+uses-permission: name='org.khronos.openxr.permission.OPENXR_SYSTEM'
+permission: com.playgilla.gilla.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+uses-permission: name='com.playgilla.gilla.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+
+APK: /tmp/gilla.apk
+size: 928235667 bytes, sha256: f9cd1a80b7bdd10fbdc2d40d9637969b49978f6cc8dab9be28e14848a00cc511
+entries: 496, uncompressed: 1048506266 bytes
+
+== top dirs ==
+     85  assets/bin
+     19  lib/arm64-v8a
+     13  res/color
+      9  res/color-v23
+      2  assets/dexopt
+      2  assets/gilla
+      2  META-INF/services
+      1  META-INF/com
+      1  META-INF/version-control-info.textproto
+      1  classes.dex
+      1  assets/vr_splash.png
+      1  DebugProbesKt.bin
+      1  META-INF/androidx.activity_activity.version
+      1  META-INF/androidx.annotation_annotation-experimental.version
+      1  META-INF/androidx.appcompat_appcompat-resources.version
+      1  META-INF/androidx.appcompat_appcompat.version
+      1  META-INF/androidx.arch.core_core-runtime.version
+      1  META-INF/androidx.core_core-ktx.version
+      1  META-INF/androidx.core_core.version
+      1  META-INF/androidx.cursoradapter_cursoradapter.version
+      1  META-INF/androidx.customview_customview.version
+      1  META-INF/androidx.drawerlayout_drawerlayout.version
+      1  META-INF/androidx.emoji2_emoji2-views-helper.version
+      1  META-INF/androidx.emoji2_emoji2.version
+      1  META-INF/androidx.fragment_fragment.version
+      1  META-INF/androidx.interpolator_interpolator.version
+      1  META-INF/androidx.lifecycle_lifecycle-livedata-core.version
+      1  META-INF/androidx.lifecycle_lifecycle-livedata.version
+      1  META-INF/androidx.lifecycle_lifecycle-process.version
+      1  META-INF/androidx.lifecycle_lifecycle-runtime.version
+
+== native libs ==
+   119106048  lib/arm64-v8a/libil2cpp.so
+    24249792  lib/arm64-v8a/libunity.so
+     4424048  lib/arm64-v8a/liblck_core.so
+     1984984  lib/arm64-v8a/libwebrtc-audio.so
+     1656736  lib/arm64-v8a/libopenxr_loader.so
+     1446608  lib/arm64-v8a/libUnityOpenXR.so
+     1292904  lib/arm64-v8a/libc++_shared.so
+      846040  lib/arm64-v8a/libngfx_rs.so
+      839408  lib/arm64-v8a/liblck_rs.so
+      617256  lib/arm64-v8a/libnative_microphone.so
+      552856  lib/arm64-v8a/liblck_streaming_rs.so
+      437008  lib/arm64-v8a/libovrplatformloader.so
+      374696  lib/arm64-v8a/libopus_egpv.so
+      374136  lib/arm64-v8a/lib_burst_generated.so
+      152544  lib/arm64-v8a/libgame.so
+       67840  lib/arm64-v8a/libminirtmp.so
+       25000  lib/arm64-v8a/libgmw.so
+       10360  lib/arm64-v8a/libnanosockets.so
+        6696  lib/arm64-v8a/libmain.so
+
+== engine markers ==
+  Unity: ['lib/arm64-v8a/libunity.so']
+  IL2CPP: ['lib/arm64-v8a/libil2cpp.so']
+  IL2CPP metadata: ['assets/bin/Data/Managed/Metadata/global-metadata.dat']
+
+== Unity data ==
+  assets/bin/Data entries: 85
+      15941396  assets/bin/Data/Managed/Metadata/global-metadata.dat
+           900  assets/bin/Data/Managed/Resources/Newtonsoft.Json.dll-resources.dat
+         93718  assets/bin/Data/Managed/Resources/System.Data.dll-resources.dat
+         25453  assets/bin/Data/Managed/Resources/System.Drawing.dll-resources.dat
+        337563  assets/bin/Data/Managed/Resources/mscorlib.dll-resources.dat
+       1048576  assets/bin/Data/globalgamemanagers.assets.split0
+       1048576  assets/bin/Data/globalgamemanagers.assets.split1
+       1048576  assets/bin/Data/globalgamemanagers.assets.split2
+       1048576  assets/bin/Data/globalgamemanagers.assets.split3
+       1048576  assets/bin/Data/globalgamemanagers.assets.split4
+       1048576  assets/bin/Data/globalgamemanagers.assets.split5
+       1048576  assets/bin/Data/globalgamemanagers.assets.split6
+        780072  assets/bin/Data/globalgamemanagers.assets.split7
+        283348  assets/bin/Data/globalgamemanagers
+
+== dex (1) ==
+  ['classes.dex']
+
+== IL2CPP metadata ==
+  assets/bin/Data/Managed/Metadata/global-metadata.dat: 15941396 bytes, magic 0x31574D47, version 1
+
+== keyword hits ==
+  Stash                 2  assets/bin/Data/RuntimeInitializeOnLoads.json: ...Assembly-CSharp","nameSpace":"","className":"GillaStash","methodName":"ForgetOwed","loadTypes":4,"isUnityClass...
+  level                14  classes.dex: ... is not available..1Camera2: only LEGACY hardware level is supported..-Camera2: target FPS ranges are not avia...
+  Level                40  classes.dex: ...lMediaType;.+()Landroidx/annotation/RequiresOptIn$Level;.7()Landroidx/annotation/experimental/Experimental$Lev...
+  Monster               6  assets/bin/Data/RuntimeInitializeOnLoads.json: ...Assembly-CSharp","nameSpace":"","className":"GillaMonsterSkins","methodName":"Begin","loadTypes":0,"isUnityCla...
+  menu                108  classes.dex: ...onTouchEvent.. in the gallery: .. in the supplied menu.. index requested: .2 instance while it is still in use...
+  Menu                536  classes.dex: ...ut..  mContainer=..  mCurState=..  mHost=..  mNeedMenuInvalidate=..  mParent=..  onLoadFinished in ..  stages ...
+  Firebase              5  classes.dex: ...mnativeOnAndroidAppSetIdResult.--$$Nest$smnativeOnFirebaseAppInstanceIdResult..-$$Nest$smnativeProxyFinalize.....
+  Photon               16  assets/bin/Data/RuntimeInitializeOnLoads.json: ...Assembly-CSharp","nameSpace":"","className":"GillaPhotonVersion","methodName":"Apply","loadTypes":1,"isUnityCl...
+  PlayFab               2  assets/bin/Data/RuntimeInitializeOnLoads.json: ...Assembly-CSharp","nameSpace":"","className":"GillaPlayFabRoute","methodName":"Forget","loadTypes":4,"isUnityCl...
+  UnityWebRequest       5  assets/bin/Data/ScriptingAssemblies.json: ...l","UnityEngine.UnityCurlModule.dll","UnityEngine.UnityWebRequestModule.dll","UnityEngine.UnityWebRequestAsset...
+  UnityPlayer          27  classes.dex: ...-$$Nest$mnativeSoftInputLostFocus.$-$$Nest$mnativeUnityPlayerSetRunning..-$$Nest$mqueueDestroy..-$$Nest$mshoul...
+  admin                 1  classes.dex: ...er;..Landroid/app/WallpaperManager;.'Landroid/app/admin/DevicePolicyManager;.!Landroid/app/job/JobInfo$Builder...
+  Gilla               151  classes.dex: ...ild tag defining a drawable..: Duplicate id 0x.B: Gilla ships no OBB, and Unity would load the game's data fro...
+  gilla                 9  classes.dex: ...om/exitgames/photon/audioinaec/ThreadUtils;. Lcom/gilla/gallery/GillaGallery;.#Lcom/gilla/guard/GillaGameActiv...
+  Assembly-CSharp     164  assets/bin/Data/RuntimeInitializeOnLoads.json: ...adTypes":0,"isUnityClass":false},{"assemblyName":"Assembly-CSharp","nameSpace":"","className":"ApeColor","meth...
+
+== URL hosts ==
+      1  schemas.android.com
+
+== sample URLs ==
+  http://schemas.android.com/apk/res/android
+
+== game dex classes (library prefixes skipped) ==
+      2  istener
+      2  istenerWrapper
+      2  istener$default$1
+      2  oader$$ExternalSyntheticLambda0
+      2  com/exitgames/photon/audioinaec/AppRTCAudioManager$AudioDevice
+      2  com/exitgames/photon/audioinaec/AppRTCAudioManager$AudioManagerState
+      2  com/exitgames/photon/audioinaec/AppRTCBluetoothManager$State
+      1  Landroidx/activity/result/contract/ActivityResultContract$SynchronousResult
+      1  Landroidx/activity/result/contract/ActivityResultContracts$OpenDocumentTree
+      1  Landroidx/appcompat/app/AppCompatDelegateImpl$ActionModeCallbackWrapperV9$1
+      1  istDrawableCompat$AnimatedStateListState
+      1  istDrawableCompat$AnimatedVectorDrawableTransition
+      1  istDrawableCompat$AnimationDrawableTransition
+      1  Landroidx/appcompat/widget/ScrollingTabContainerView$VisibilityAnimListener
+      1  Landroidx/constraintlayout/core/widgets/ConstraintWidget$DimensionBehaviour
+      1  Landroidx/constraintlayout/helper/widget/Carousel$$ExternalSyntheticLambda0
+      1  ocationManagerCompat$CancellableLocationListener$$ExternalSyntheticLambda0
+      1  ocationManagerCompat$CancellableLocationListener$$ExternalSyntheticLambda1
+      1  ocationManagerCompat$LocationListenerTransport$$ExternalSyntheticLambda0
+      1  ocationManagerCompat$LocationListenerTransport$$ExternalSyntheticLambda1
+      1  ocationManagerCompat$LocationListenerTransport$$ExternalSyntheticLambda2
+      1  ocationManagerCompat$LocationListenerTransport$$ExternalSyntheticLambda3
+      1  ocationManagerCompat$LocationListenerTransport$$ExternalSyntheticLambda4
+      1  ocationManagerCompat$LocationListenerTransport$$ExternalSyntheticLambda5
+      1  ocationManagerCompat$PreRGnssStatusTransport$$ExternalSyntheticLambda0
+      1  ocationManagerCompat$PreRGnssStatusTransport$$ExternalSyntheticLambda1
+      1  ocationManagerCompat$PreRGnssStatusTransport$$ExternalSyntheticLambda2
+      1  ocationManagerCompat$PreRGnssStatusTransport$$ExternalSyntheticLambda3
+      1  istenerCompat
+      1  Landroidx/core/view/accessibility/AccessibilityViewCommand$CommandArguments
+      1  Landroidx/core/view/accessibility/AccessibilityViewCommand$SetTextArguments
+      1  oader$$ExternalSyntheticLambda1
+      1  ifecycleCallbacksDispatcher$FragmentLifecycleCallbacksHolder
+      1  bitter/jnibridge/JNIBridge
+      1  bitter/jnibridge/a
+      1  com/UnityTechnologies/XR/Manifest/R
+      1  com/exitgames/photon/audioinaec/AppRTCAudioManager$1
+      1  com/exitgames/photon/audioinaec/AppRTCAudioManager$2
+      1  com/exitgames/photon/audioinaec/AppRTCAudioManager$AudioManagerEvents
+      1  com/exitgames/photon/audioinaec/AppRTCAudioManager$WiredHeadsetReceiver
+      1  com/exitgames/photon/audioinaec/AppRTCAudioManager
+      1  com/exitgames/photon/audioinaec/AppRTCBluetoothManager$1
+      1  com/exitgames/photon/audioinaec/AppRTCBluetoothManager$BluetoothHeadsetBroadcastReceiver
+      1  com/exitgames/photon/audioinaec/AppRTCBluetoothManager$BluetoothServiceListener
+      1  com/exitgames/photon/audioinaec/AppRTCBluetoothManager
+      1  com/exitgames/photon/audioinaec/AppRTCUtils
+      1  com/exitgames/photon/audioinaec/AudioInAEC$1$1
+      1  com/exitgames/photon/audioinaec/AudioInAEC$1
+      1  com/exitgames/photon/audioinaec/AudioInAEC$2
+      1  com/exitgames/photon/audioinaec/AudioInAEC$AudioChangeReceiver$1
+      1  com/exitgames/photon/audioinaec/AudioInAEC$AudioChangeReceiver
+      1  com/exitgames/photon/audioinaec/AudioInAEC$DataCallback
+      1  com/exitgames/photon/audioinaec/AudioInAEC
+      1  com/exitgames/photon/audioinaec/BuildConfig
+      1  com/exitgames/photon/audioinaec/R$string
+      1  com/exitgames/photon/audioinaec/R
+      1  com/exitgames/photon/audioinaec/ThreadUtils$ThreadChecker
+      1  com/exitgames/photon/audioinaec/ThreadUtils
+      1  com/gilla/gallery/GillaGallery
+      1  com/gilla/guard/GillaGameActivity
+      1  com/gilla/guard/GillaObbGuard
+      1  com/playgilla/gilla/R$mipmap
+      1  com/playgilla/gilla/R$string
+      1  com/playgilla/gilla/R
+      1  com/qck/nativeaudiobridge/AudioData
+      1  com/qck/nativeaudiobridge/NativeAudioBridge$$ExternalSyntheticLambda0
+      1  com/qck/nativeaudiobridge/NativeAudioBridge
+      1  com/qck/nativeaudiobridge/R
+      1  com/qck/nativegallerybridge/NativeGallery$SaveMediaCallback
+      1  com/qck/nativegallerybridge/NativeGallery$SaveMediaTask
+      1  com/qck/nativegallerybridge/NativeGallery
+      1  com/qck/nativegallerybridge/NativeGalleryPermissionFragment
+      1  com/qck/nativegallerybridge/NativeGalleryPermissionReceiver
+      1  com/qck/nativegallerybridge/NativeGalleryUtils
+      1  com/qck/nativegallerybridge/R
+      1  Lkotlinx/coroutines/CoroutineExceptionHandlerKt$CoroutineExceptionHandler$1
+      1  astIfPrevAndIf$1
+      1  Lkotlinx/coroutines/flow/FlowKt__BuildersKt$asFlow$$inlined$unsafeFlow$10$1
+      1  Lkotlinx/coroutines/flow/FlowKt__EmittersKt$onEmpty$$inlined$unsafeFlow$1$1
+      1  Lkotlinx/coroutines/flow/FlowKt__EmittersKt$onStart$$inlined$unsafeFlow$1$1
+
+== IL2CPP metadata identifiers (stash/level/monster/menu/item/save/shop/xp/coin/gold/gem) ==
+      4  Mxp
+      4  yXp
+      4  xpb
+      3  iXp
+      3  XpM
+      3  XpF
+      3  xpB
+      3  XP9
+      3  xP7
+      3  gxP
+      3  Xp3
+      3  wxP
+      3  XpG
+      2  ExP
+      2  xPv
+      2  XpA
+      2  HXp
+      2  xpR
+      2  XPT
+      2  Hxp
+      2  VXp
+      2  XpW
+      2  fxp
+      2  xpP
+      2  xPJ
+      2  dXp
+      2  xpX
+      2  XpDy
+      2  XXP
+      2  HXP
+      2  XPV
+      2  RxP
+      2  sXP
+      2  AxP
+      2  xpm
+      2  vxP
+      2  XPe
+      2  XPF
+      2  geM
+      2  gEM
+      2  Pxp
+      2  xPz
+      2  xpp
+      2  yxP
+      2  GXp
+      2  XP6
+      2  KXP
+      2  LXP
+      2  xpk
+      2  XPE
+      2  xPp
+      2  YXP
+      2  xpn
+      2  FxP
+      2  zXp
+      2  xXp
+      2  dxP
+      2  ixP
+      2  oXP
+      2  xps
+      2  mxp
+      1  xP1
+      1  PxpJ
+      1  Qdqxp
+      1  XPIG
+      1  vxp2
+      1  tmaxPr
+      1  xxP
+      1  xpU
+      1  xxpK
+      1  xp9
+      1  Xpx
+      1  vpXP
+      1  xPQ
+      1  kAxp
+      1  XPo
+      1  xPdU6
+      1  Xpk
+      1  DXp
+      1  XPI
+      1  XPu
+      1  ZFXp
+      1  UFfXP
+      1  vxpu
+      1  XpP
+      1  hfXP
+      1  Gxp
+      1  BXp
+      1  XP2
+      1  oRjxPCh
+      1  srXP
+      1  xpN
+      1  VXPM
+      1  xptp
+      1  _XP7
+      1  pTQXp
+      1  RPXPpL5
+      1  XMXpi
+      1  jxNxpp
+      1  XTXPS
+      1  xPrTN
+      1  QXP2
+      1  XP31
+      1  sGEm
+      1  hoXpp
+      1  XpX
+      1  Rxp
+      1  xpF
+      1  XPd
+      1  TXpVV
+      1  XPg
+      1  nXP6
+      1  XPn
+      1  Lxp8T9
+      1  XpL
+      1  MxPusi
+      1  lXp
+      1  xxPC
+      1  wXp
+      1  gxph
+      1  YXPG
+      1  btXpvh
+      1  TxP
+      1  xPeH
+      1  ZrXP
+      1  Xphg
+      1  GxPvN
+      1  GxP
+      1  XpI
+      1  ZxP
+      1  AxpRH
+      1  jNxP
+      1  xxpZ
+      1  COXP
+      1  nxP
+      1  LxP
+      1  xpCE
+      1  xPn
+      1  xPK
+      1  xphs
