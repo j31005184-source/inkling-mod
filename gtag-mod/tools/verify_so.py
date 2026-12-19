@@ -8,7 +8,7 @@ import hashlib
 import struct
 import sys
 
-REQUIRED_NEEDED = ["libEGL.so", "libGLESv2.so", "libandroid.so", "liblog.so", "libdl.so"]
+REQUIRED_NEEDED = ["libEGL.so", "libGLESv2.so", "libGLESv3.so", "libandroid.so", "liblog.so", "libdl.so"]
 REQUIRED_STRINGS = [
     b"libgtmenu",
     b"eglSwapBuffers",

@@ -39,7 +39,7 @@ SRC=gtag-mod/src
   -o "$OUT" \
   "$SRC/main.cpp" "$SRC/hook.cpp" "$SRC/menu.cpp" "$SRC/player.cpp" \
   "$SRC/input.cpp" "$SRC/overlay.cpp" \
-  -llog -ldl -landroid -lEGL -lGLESv2 -lm
+  -llog -ldl -landroid -lEGL -lGLESv2 -lGLESv3 -lm
 
 "$STRIP" --strip-unneeded "$OUT"
 echo "built $OUT with $("$TOOLCHAIN/aarch64-linux-android29-clang++" --version | head -n1)"
