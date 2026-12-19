@@ -1,0 +1,28 @@
+name: Check Gilla mod scripts
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'gilla-mod/frida/**'
+      - 'gilla-mod/server/**'
+      - '.github/workflows/gilla-check.yml'
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Frida script syntax (node --check)
+        run: node --check gilla-mod/frida/gilla.js
+
+      - name: Proxy addon syntax (py_compile)
+        run: python3 -m py_compile gilla-mod/server/gilla_proxy.py
+
+      - name: Installer script syntax (bash -n)
+        run: bash -n gilla-mod/server/install_proxy.sh
