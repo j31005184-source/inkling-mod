@@ -334,6 +334,7 @@
   }
 
   function toggleModMenu() {
+    if (!api) { LOG('ModMenu: IL2CPP API is not exported by libil2cpp.so; run rpc.scanMeta()'); return; }
     if (!findAssemblyCSharp()) { LOG('ModMenu: Assembly-CSharp not ready'); return; }
     hookModMenuOnce();
     var classes = listClasses('^ModMenu$');
@@ -393,9 +394,53 @@
     }
   }
 
+  // libil2cpp.so exports no il2cpp_* API functions on this build (2299 exports,
+  // only __start_il2cpp / __stop_il2cpp). libgmw.so ("GillaMetaWrap") decrypts
+  // global-metadata.dat in memory, so the decrypted metadata can be found by
+  // its standard magic AF 1B B1 FA and dumped for offline parsing.
+  function scanDecryptedMetadata() {
+    var pat = 'AF 1B B1 FA';
+    var ranges = Process.enumerateRanges('r--');
+    var found = 0;
+    for (var i = 0; i < ranges.length; i++) {
+      var r = ranges[i];
+      if (r.size > 64 * 1024 * 1024) continue;
+      try {
+        var hits = Memory.scanSync(r.base, r.size, pat);
+        for (var k = 0; k < hits.length; k++) {
+          var addr = hits[k].address;
+          var ver = addr.add(4).readU32();
+          LOG('metadata magic at ' + addr + ' version ' + ver + ' (range ' + r.base + ' size ' + r.size + ')');
+          if (ver < 16 || ver > 64) continue;
+          var size = 16 * 1024 * 1024;
+          try {
+            var bytes = addr.readByteArray(size);
+            var f = new File('/data/local/tmp/gilla-metadata-decrypted-' + found + '.bin', 'wb');
+            f.write(bytes);
+            f.flush();
+            f.close();
+            LOG('wrote /data/local/tmp/gilla-metadata-decrypted-' + found + '.bin (' + size + ' bytes)');
+          } catch (e) { LOG('metadata dump failed: ' + e); }
+          found++;
+          if (found >= 2) break;
+        }
+      } catch (e) {}
+      if (found >= 2) break;
+    }
+    if (!found) LOG('no decrypted metadata (AF 1B B1 FA) found - try rpc.scanMeta() again later');
+    return found;
+  }
+
   function start() {
     if (!initApi()) {
-      if (++apiTries > 600) { LOG('libil2cpp.so IL2CPP exports not found; giving up'); return; }
+      if (getMod('libil2cpp.so') && apiTries >= 20) {
+        LOG('IL2CPP API functions are not exported by libil2cpp.so; ' +
+            'dumping the decrypted metadata from memory instead');
+        hookYButton();
+        scanDecryptedMetadata();
+        return;
+      }
+      if (++apiTries > 600) { LOG('libil2cpp.so never loaded; giving up'); return; }
       setTimeout(start, 500);
       return;
     }
@@ -441,7 +486,8 @@
     hookAll: function (pattern) { hookAll(pattern); return hooked.length; },
     unhookAll: function () { unhookAll(); return true; },
     call: function (cls, method, argc) { var r = callMethod(cls, method, argc || 0); return r ? r.toString() : null; },
-    menu: function () { toggleModMenu(); return menuVisible; }
+    menu: function () { toggleModMenu(); return menuVisible; },
+    scanMeta: function () { return scanDecryptedMetadata(); }
   };
 
   LOG('script loaded');
