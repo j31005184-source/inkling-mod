@@ -1178,3 +1178,26 @@ decompress gzip[4:]: BadGzipFile Not a gzipped file (b'\x01\x00')
    libgmw.so
 
 == lib/arm64-v8a/libunity.so gmw/metadata mentions ==
+
+
+== lib/arm64-v8a/libil2cpp.so: 2299 defined dynsym exports, 2 with 'il2cpp' ==
+   __stop_il2cpp
+   __start_il2cpp
+  -- 'domain' symbols (7) --
+   _ZTVSt12domain_error
+   SystemNative_GetDomainSocketSizes
+   _ZTSSt12domain_error
+   _ZTISt12domain_error
+   _ZNSt12domain_errorD2Ev
+   _ZNSt12domain_errorD1Ev
+   _ZNSt12domain_errorD0Ev
+  -- gmw/Gilla/Meta symbols (1) --
+   UnityAdsEngineSetMetaData
+
+== lib/arm64-v8a/libgmw.so: 0 defined dynsym exports, 0 with 'il2cpp' ==
+  -- 'domain' symbols (0) --
+  -- gmw/Gilla/Meta symbols (0) --
+
+== lib/arm64-v8a/libunity.so: 7 defined dynsym exports, 0 with 'il2cpp' ==
+  -- 'domain' symbols (0) --
+  -- gmw/Gilla/Meta symbols (0) --
