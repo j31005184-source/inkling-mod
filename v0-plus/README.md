@@ -98,21 +98,28 @@ The script:
    pill is not there, the userscript is not running in that tab. The console
    logs `[v0-plus] installed — spoofing v0 Plus (v0-team)`, and
    `window.__v0plus` holds the version and counters.
-4. (v1.5.0) the chat stream from `POST /chat/api/chat` is **not** SSE: it is one
-   JSON row per line (the client's `readRow` does `JSON.parse(line)`), plus
-   `null` heartbeats and error rows starting with `V0CHAT_LLM_ERROR…` (the
-   client turns those into `finishReason: "provider_server_error:<category>"`,
-   which renders the red **"Something went wrong. Please edit, retry or delete
-   your message."** banner). The script:
-   - patches every row JSON like any other payload (out-of-credits part renamed,
-     plan/credit fields maxed);
-   - turns an error row into `null` (a heartbeat) and the raw text replacement
-     `^V0CHAT_LLM_ERROR…` → `null`, so the client does not set the error
-     finishReason;
-   - rewrites `finishReason: "provider_server_error…"` → `"stop"` in stored
-     messages and rows, so old messages lose the red banner too;
-   - still records the error line in the pill / console
-     (`window.__v0plus.stats.lastError`). Known categories in the app's map:
+4. (v1.6.0) the chat stream from `POST /chat/api/chat` is **not** SSE: it is one
+   JSON row per line — each row is a **JSON Patch** op list applied to the
+   assistant `content.value` array (the client's `readRow` does
+   `JSON.parse(line)` then `patch(value, ops)`), plus `null` heartbeats and error
+   rows starting with `V0CHAT_LLM_ERROR…`. That row makes the client set
+   `finishReason: "provider_server_error:<category>"`; the red banner
+   **"Something went wrong. Please edit, retry or delete your message."** also
+   shows when the assistant message's `content.value` is empty for 2 s (the
+   banner condition is `interrupted || isLlmError || emptyContent`). The script:
+   - patches every row JSON like any other payload (out-of-credits part renamed);
+   - turns an error row into `null` (a heartbeat) so the client does not set the
+     error finishReason;
+   - appends one synthetic JSON-Patch row when the chat stream carried an error
+     row: `[{"op":"add","path":"/-","value":[1,{"finishReason":"stop","visibleDone":true}]}]`
+     — content entries are `[0, "markdown…"]` and `[1, {metadata}]` (metadata
+     holds `finishReason`, `visibleDone`, `usage`, …), so this makes the message
+     non-empty and finished;
+   - rewrites `finishReason: "provider_server_error…"` → `"stop"` and gives empty
+     assistant messages a `[1, {finishReason:"stop", visibleDone:true}]` entry
+     in JSON responses, so old messages lose the red banner on reload;
+   - the pill now shows the script version (`Plus (spoof) v1.6 · N ✓`) and the
+     raw error line when one was seen. Known categories in the app's map:
      `input-too-long`, `invalid-image`, `large-image`, `too-many-attachments`,
      `content-filtering`, `failed-to-process-image`, `image-exceeds-dimensions`,
      `overloaded`, `tool-history-integrity`, `default` ("Something went wrong.").
@@ -130,9 +137,10 @@ The script:
 - After v1.2 let the prompt through, v0's server answered with an LLM error
   (`V0CHAT_LLM_ERROR`, red "Something went wrong." banner) instead of the
   out-of-credits card — the script cannot fix a server-side model/credit
-  refusal. v1.5.0 swallows that error row so the banner goes away (the message
-  then just ends, possibly with no generated text) and keeps the raw line in
-  the pill / `window.__v0plus.stats.lastError` for diagnosis.
+  refusal. v1.5.0/v1.6.0 swallow that error row and add a finished content row
+  so the banner goes away (the message then ends, possibly with no generated
+  text) and keep the raw line in the pill / `window.__v0plus.stats.lastError`
+  for diagnosis.
 - Logged-in API responses (`/api/plan`, `/api/chat/scoped/user`) were checked
   against v0's client code but not against a logged-in account here (they
   return 403/401 when logged out).

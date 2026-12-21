@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         v0.app — Plus forever (plan spoof)
 // @namespace    v0-plus-forever
-// @version      1.5.0
-// @description  Makes v0.app treat this browser as the paid Plus plan (v0-team): rewrites the plan fields (/api/plan currentPlanSlug, scoped user/team, flight payload), unlocks all models (lmmo / ftr flags), maxes out the credits + rate limits, strips the out-of-credits task-stop, and swallows the server's V0CHAT_LLM_ERROR rows + provider_server_error finishReasons (red "Something went wrong" banner).
+// @version      1.6.0
+// @description  Makes v0.app treat this browser as the paid Plus plan (v0-team): rewrites the plan fields (/api/plan currentPlanSlug, scoped user/team, flight payload), unlocks all models (lmmo / ftr flags), maxes out the credits + rate limits, strips the out-of-credits task-stop, swallows V0CHAT_LLM_ERROR rows and adds a finished content row so the red "Something went wrong" banner does not render.
 // @match        https://v0.app/*
 // @match        https://v0.dev/*
 // @run-at       document-start
@@ -30,7 +30,8 @@
   var TAG = '[v0-plus]';
 
   var stats = { json: 0, text: 0, lastError: '' };
-  window.__v0plus = { version: '1.5.0', plan: PLUS, stats: stats };
+  var llmErrorCount = 0;
+  window.__v0plus = { version: '1.6.0', plan: PLUS, stats: stats };
 
   function log(msg) {
     try { console.info(TAG, msg); } catch (e) {}
@@ -51,6 +52,14 @@
     // with a task-stopped-v1 part {type:"out-of-credits"}. Rename the part type
     // so the app's out-of-credit card / Buy Credit action never renders.
     if (obj.type === 'out-of-credits') obj.type = 'continued';
+    // Assistant message with no content at all (failed turn): the app renders
+    // "Something went wrong." red banner when content.value.length === 0.
+    // Content entries are [0, "markdown"] / [1, {metadata}] — add a finished
+    // metadata entry so the message is non-empty and looks finished.
+    if (obj.role === 'assistant' && obj.content && typeof obj.content === 'object' &&
+        Array.isArray(obj.content.value) && obj.content.value.length === 0) {
+      obj.content.value.push([1, { finishReason: 'stop', visibleDone: true }]);
+    }
     // A failed model call is reported as finishReason "provider_server_error:<cat>"
     // and renders the red "Something went wrong. Please edit, retry or delete
     // your message." banner (see the errorCategory map in the app).
@@ -128,6 +137,7 @@
       try {
         var ei = text.indexOf('V0CHAT_LLM_ERROR');
         stats.lastError = text.slice(ei, ei + 120).split('\n')[0];
+        llmErrorCount++;
         log('server error line: ' + stats.lastError);
       } catch (e) {}
     }
@@ -263,6 +273,7 @@
     var out = line;
     if (line.indexOf('V0CHAT_LLM_ERROR') === 0) {
       stats.lastError = line.slice(0, 120);
+      llmErrorCount++;
       log('server error line: ' + stats.lastError);
       out = 'null';
     } else {
@@ -292,8 +303,11 @@
     return out + (cr ? '\r' : '');
   }
 
-  function patchedSse(body) {
+  var SYNTHETIC_ROW = '[{"op":"add","path":"/-","value":[1,{"finishReason":"stop","visibleDone":true}]}]\n';
+
+  function patchedSse(body, isChat) {
     var carry = '';
+    var errorsAtStart = llmErrorCount;
     return body.pipeThrough(new TransformStream({
       transform: function (chunk, controller) {
         carry += decoder.decode(chunk, { stream: true });
@@ -307,14 +321,18 @@
       },
       flush: function (controller) {
         carry += decoder.decode();
-        if (carry) controller.enqueue(encoder.encode(patchSseLine(carry)));
+        if (carry) controller.enqueue(encoder.encode(patchSseLine(carry) + '\n'));
+        if (isChat && llmErrorCount !== errorsAtStart) {
+          controller.enqueue(encoder.encode(SYNTHETIC_ROW));
+        }
         carry = '';
       }
     }));
   }
 
-  function patchedStream(body) {
+  function patchedStream(body, isChat) {
     var carry = '';
+    var errorsAtStart = llmErrorCount;
     return body.pipeThrough(new TransformStream({
       transform: function (chunk, controller) {
         carry += decoder.decode(chunk, { stream: true });
@@ -334,7 +352,10 @@
       },
       flush: function (controller) {
         carry += decoder.decode();
-        controller.enqueue(encoder.encode(patchText(carry)));
+        if (carry) controller.enqueue(encoder.encode(patchText(carry)));
+        if (isChat && llmErrorCount !== errorsAtStart) {
+          controller.enqueue(encoder.encode('\n' + SYNTHETIC_ROW));
+        }
         carry = '';
       }
     }));
@@ -359,9 +380,10 @@
           var ct = (res.headers.get('content-type') || '').toLowerCase();
           if (ct.indexOf('html') !== -1) return res;
           var api = /\/api\//.test(url) && (url.charAt(0) === '/' || /^https?:\/\/([^/]+\.)?v0\.(app|dev)\//.test(url));
+          var isChat = /\/chat\/api\/chat/.test(url);
           if (ct.indexOf('event-stream') !== -1) {
             if (!api || !res.body) return res;
-            return rebuild(res, patchedSse(res.body));
+            return rebuild(res, patchedSse(res.body, isChat));
           }
           var patchable = ct.indexOf('json') !== -1 || ct.indexOf('x-component') !== -1 || api;
           if (!patchable) return res;
@@ -375,7 +397,7 @@
               }
             });
           }
-          return rebuild(res, patchedStream(res.body));
+          return rebuild(res, patchedStream(res.body, isChat));
         } catch (e) {
           return res;
         }
@@ -405,7 +427,7 @@
         (document.body || document.documentElement).appendChild(badgeEl);
         setTimeout(function () { if (badgeEl) badgeEl.style.opacity = '.45'; }, 4000);
       }
-      badgeEl.textContent = 'Plus (spoof) · ' + (stats.json + stats.text) + ' ✓' +
+      badgeEl.textContent = 'Plus (spoof) v1.6 · ' + (stats.json + stats.text) + ' ✓' +
         (stats.lastError ? ' · ' + stats.lastError.slice(0, 48) : '');
     } catch (e) {}
   }
