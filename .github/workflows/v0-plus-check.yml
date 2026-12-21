@@ -1,0 +1,21 @@
+name: Check v0 Plus userscript
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'v0-plus/**'
+      - '.github/workflows/v0-plus-check.yml'
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Syntax check userscript
+        run: node --check v0-plus/v0-plus.user.js
