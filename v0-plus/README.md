@@ -97,6 +97,16 @@ The script:
    pill is not there, the userscript is not running in that tab. The console
    logs `[v0-plus] installed — spoofing v0 Plus (v0-team)`, and
    `window.__v0plus` holds the version and counters.
+4. (v1.4.0) when the chat stream carries a server error line
+   (`V0CHAT_LLM_ERROR…`) — the client turns that into the red **"Something went
+   wrong. Please edit, retry or delete your message."** banner via
+   `finishReason: "provider_server_error:<category>"` — the pill appends that
+   line so you can read what v0's server said, and it is logged to the console
+   (`window.__v0plus.stats.lastError`). The known categories in the app's
+   message map are `input-too-long`, `invalid-image`, `large-image`,
+   `too-many-attachments`, `content-filtering`, `failed-to-process-image`,
+   `image-exceeds-dimensions`, `overloaded`, `tool-history-integrity` and
+   `default` ("Something went wrong.").
 
 ## Limits (honest)
 
@@ -108,6 +118,10 @@ The script:
   the script hides the card and stops the client-side limit checks (rate limit,
   `isOutOfCredits(planInfo)`, the prompt-form limits gate), but if the account's
   real credits are 0 the server can still end the turn without generating.
+- After v1.2 let the prompt through, v0's server answered with an LLM error
+  (`V0CHAT_LLM_ERROR`, red "Something went wrong." banner) instead of the
+  out-of-credits card — the script cannot fix a server-side model/credit
+  refusal, it can only show what the server sent (the pill, v1.4.0).
 - Logged-in API responses (`/api/plan`, `/api/chat/scoped/user`) were checked
   against v0's client code but not against a logged-in account here (they
   return 403/401 when logged out).

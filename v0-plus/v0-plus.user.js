@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         v0.app — Plus forever (plan spoof)
 // @namespace    v0-plus-forever
-// @version      1.3.0
-// @description  Makes v0.app treat this browser as the paid Plus plan (v0-team): rewrites the plan fields (/api/plan currentPlanSlug, scoped user/team, flight payload), unlocks all models (lmmo / ftr flags), maxes out the credits + rate limits, and strips the server's "out-of-credits" task-stop from stored messages and the live chat SSE stream.
+// @version      1.4.0
+// @description  Makes v0.app treat this browser as the paid Plus plan (v0-team): rewrites the plan fields (/api/plan currentPlanSlug, scoped user/team, flight payload), unlocks all models (lmmo / ftr flags), maxes out the credits + rate limits, strips the server's out-of-credits task-stop, and surfaces the server's V0CHAT_LLM_ERROR line in the pill.
 // @match        https://v0.app/*
 // @match        https://v0.dev/*
 // @run-at       document-start
@@ -29,8 +29,8 @@
   var BIG = 999999;
   var TAG = '[v0-plus]';
 
-  var stats = { json: 0, text: 0 };
-  window.__v0plus = { version: '1.3.0', plan: PLUS, stats: stats };
+  var stats = { json: 0, text: 0, lastError: '' };
+  window.__v0plus = { version: '1.4.0', plan: PLUS, stats: stats };
 
   function log(msg) {
     try { console.info(TAG, msg); } catch (e) {}
@@ -118,6 +118,13 @@
 
   function patchText(text) {
     if (!text || typeof text !== 'string') return text;
+    if (text.indexOf('V0CHAT_LLM_ERROR') !== -1) {
+      try {
+        var ei = text.indexOf('V0CHAT_LLM_ERROR');
+        stats.lastError = text.slice(ei, ei + 120).split('\n')[0];
+        log('server error line: ' + stats.lastError);
+      } catch (e) {}
+    }
     if (text.indexOf('v0-free') === -1 && text.indexOf('v0-level0') === -1 &&
         text.indexOf('remaining') === -1 && text.indexOf('hasV0Entitlement') === -1 &&
         text.indexOf('currentPlanSlug') === -1 && text.indexOf('lmmo') === -1 &&
@@ -257,7 +264,7 @@
           if (p2 !== payload) { stats.text++; out = prefix + ' ' + p2; }
         }
       }
-    } else if (line.indexOf('out-of-credits') !== -1) {
+    } else if (line.indexOf('out-of-credits') !== -1 || line.indexOf('V0CHAT_LLM_ERROR') !== -1) {
       out = patchText(line);
     }
     return out + (cr ? '\r' : '');
@@ -314,7 +321,6 @@
   function rebuild(res, body) {
     var headers = new Headers(res.headers);
     headers.delete('content-length');
-    headers.delete('x-v0-preflight-credit-stop');
     return new Response(body, { status: res.status, statusText: res.statusText, headers: headers });
   }
 
@@ -377,7 +383,8 @@
         (document.body || document.documentElement).appendChild(badgeEl);
         setTimeout(function () { if (badgeEl) badgeEl.style.opacity = '.45'; }, 4000);
       }
-      badgeEl.textContent = 'Plus (spoof) · ' + (stats.json + stats.text) + ' ✓';
+      badgeEl.textContent = 'Plus (spoof) · ' + (stats.json + stats.text) + ' ✓' +
+        (stats.lastError ? ' · ' + stats.lastError.slice(0, 48) : '');
     } catch (e) {}
   }
   function showBadge() {
