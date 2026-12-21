@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         v0.app — Plus forever (plan spoof)
 // @namespace    v0-plus-forever
-// @version      1.6.0
-// @description  Makes v0.app treat this browser as the paid Plus plan (v0-team): rewrites the plan fields (/api/plan currentPlanSlug, scoped user/team, flight payload), unlocks all models (lmmo / ftr flags), maxes out the credits + rate limits, strips the out-of-credits task-stop, swallows V0CHAT_LLM_ERROR rows and adds a finished content row so the red "Something went wrong" banner does not render.
+// @version      1.7.0
+// @description  Makes v0.app treat this browser as the paid Plus plan (v0-team): rewrites the plan fields (/api/plan currentPlanSlug, scoped user/team, flight payload), unlocks all models (lmmo / ftr flags), maxes out the credits + rate limits, strips the out-of-credits task-stop, and marks messages finished (adds finishReason/visibleDone to the [1,{...}] metadata entry) so the red "Something went wrong" banner does not render.
 // @match        https://v0.app/*
 // @match        https://v0.dev/*
 // @run-at       document-start
@@ -31,7 +31,7 @@
 
   var stats = { json: 0, text: 0, lastError: '' };
   var llmErrorCount = 0;
-  window.__v0plus = { version: '1.6.0', plan: PLUS, stats: stats };
+  window.__v0plus = { version: '1.7.0', plan: PLUS, stats: stats };
 
   function log(msg) {
     try { console.info(TAG, msg); } catch (e) {}
@@ -42,6 +42,16 @@
   function patchObject(obj, depth) {
     if (!obj || typeof obj !== 'object' || depth > 14) return;
     if (Array.isArray(obj)) {
+      // content.value entries: [0, ...] = parts, [1, {metadata}] = metadata
+      // ({finishReason, visibleDone, usage, ...}). The real stored message from
+      // /api/chat/chat/messages has [1, {}] (no finishReason) and a
+      // task-stopped-v1 {type:"out-of-credits"} part. Mark the metadata as a
+      // normal finish so the app's "interrupted || isLlmError || emptyContent"
+      // banner condition stays false.
+      if (obj.length === 2 && obj[0] === 1 && obj[1] && typeof obj[1] === 'object' && !Array.isArray(obj[1])) {
+        if (obj[1].finishReason === undefined || obj[1].finishReason === null) obj[1].finishReason = 'stop';
+        if (obj[1].visibleDone === undefined) obj[1].visibleDone = true;
+      }
       for (var i = 0; i < obj.length; i++) patchObject(obj[i], depth + 1);
       return;
     }
@@ -72,7 +82,9 @@
       var val = obj[key];
       if (PLAN_KEYS.indexOf(key) !== -1 && typeof val === 'string' && FREE_PLANS.indexOf(val) !== -1) {
         obj[key] = PLUS;
-      } else if (key === 'slug' && typeof val === 'string' && FREE_PLANS.indexOf(val) !== -1) {
+      } else if (key === 'slug' && typeof val === 'string' && FREE_PLANS.indexOf(val) !== -1 &&
+                 !('price' in obj) && !('items' in obj)) {
+        // (plan entries in /api/plan `plans: [{name, slug, items}]` keep their slug)
         obj[key] = PLUS;
       } else if (key === 'hasV0Entitlement' && val === false) {
         obj[key] = true;
@@ -381,9 +393,22 @@
           if (ct.indexOf('html') !== -1) return res;
           var api = /\/api\//.test(url) && (url.charAt(0) === '/' || /^https?:\/\/([^/]+\.)?v0\.(app|dev)\//.test(url));
           var isChat = /\/chat\/api\/chat/.test(url);
-          if (ct.indexOf('event-stream') !== -1) {
+          if (ct.indexOf('event-stream') !== -1 || isChat) {
             if (!api || !res.body) return res;
             return rebuild(res, patchedSse(res.body, isChat));
+          }
+          // Plain JSON (all v0 API responses incl. /api/chat/chat/messages,
+          // /chat/api/plan-info, /api/plan): read it whole so JSON.parse +
+          // patchObject run (the structural patches need valid JSON, not chunks).
+          if (ct.indexOf('json') !== -1 && ct.indexOf('ndjson') === -1 && res.body) {
+            return res.text().then(function (text) {
+              try {
+                var p = patchText(text);
+                return p === text ? res : rebuild(res, p);
+              } catch (e) {
+                return res;
+              }
+            });
           }
           var patchable = ct.indexOf('json') !== -1 || ct.indexOf('x-component') !== -1 || api;
           if (!patchable) return res;
@@ -427,7 +452,7 @@
         (document.body || document.documentElement).appendChild(badgeEl);
         setTimeout(function () { if (badgeEl) badgeEl.style.opacity = '.45'; }, 4000);
       }
-      badgeEl.textContent = 'Plus (spoof) v1.6 · ' + (stats.json + stats.text) + ' ✓' +
+      badgeEl.textContent = 'Plus (spoof) v1.7 · ' + (stats.json + stats.text) + ' ✓' +
         (stats.lastError ? ' · ' + stats.lastError.slice(0, 48) : '');
     } catch (e) {}
   }

@@ -124,12 +124,50 @@ The script:
      `content-filtering`, `failed-to-process-image`, `image-exceeds-dimensions`,
      `overloaded`, `tool-history-integrity`, `default` ("Something went wrong.").
 
+## Real account data (checked logged in, v1.7.0)
+
+Read with the userscript off from a real Free account (v0.app logged in):
+
+- `GET /api/auth/info` → `v0plan: "v0-free"`, `realv0Plan: "v0-free"`, `plan: "hobby"`.
+- `GET /api/chat/scoped/user` → `{plan: "hobby", v0plan: "v0-free",
+  realv0Plan: "v0-free", teamRole: "OWNER", teamId, teamName}` (no `scope`).
+- `GET /api/plan` → `currentPlanSlug: "v0-level0"`, `current.planSlug:
+  "v0-level0"`, `current.planName: "Free"`, `plans: [{name:"Free", slug:"v0-free",
+  items:[]}, …]` — the plan list entries keep their `slug` (v1.7 skips objects
+  with `price`/`items` when renaming `slug`).
+- `GET /chat/api/plan-info` → `{plan: "v0-free", livePlan: "v0-free", realPlan:
+  "v0-free", freeCreditPolicy: {cadence:"one-time", amount:5}, balance:
+  {remaining: 0, blocks: [], total: 5}, onDemand: {balance: 0,
+  activeLedgerBalance: 0, spendableBalance: 0, blocks: [], activeCurrency:
+  "ai_credits"}, billedInArrears: false}` (no `sharedPoolAllowance`).
+- `GET /chat/api/rate-limit` → `{remaining: 5, reset, limit: 5}`;
+  `/api/chat/global/daily-model-usage` → `{ok:true, value:{usage:0,
+  isWithinGracePeriod:true, reset}}`.
+- `GET /api/chat/chat/messages?chatId=…` → the assistant message is
+  `{finishReason: "other", content: {type:"message-binary-format", value:
+  [[0, [["AssistantMessageContentPart", {part: {type: "task-stopped-v1", parts:
+  [{type: "out-of-credits"}]}}]]], [1, {}]]}}` — i.e. the credit stop is a
+  part in `content.value`, and the `[1, {}]` metadata has no `finishReason`.
+
+v1.7.0: plain JSON responses are now read whole (`res.text()`) so `JSON.parse` +
+`patchObject` actually run — before, the body was cut into brace-sized chunks
+and only the text regexes ran, so structural patches (the `[1, {finishReason,
+visibleDone}]` metadata entry, the empty-content entry) never applied. The
+chat stream (JSON rows, `isChat`) now goes through the line patcher regardless
+of its content type.
+
 ## Limits (honest)
 
 - This is a client-side spoof. v0's **server** enforces the real plan, message
   limits, credits and model access, so a free account can still be told "you're
   out of credits / upgrade" by the backend even when the UI shows Plus. The
   script changes what the browser thinks and shows.
+- The real Free account checked had `balance.remaining: 0` of `total: 5` (the
+  one-time $5 free credit already used), onDemand 0, rate-limit 5/5 — so v0's
+  server still ends each new turn with `task-stopped-v1 out-of-credits`.
+  Also, that chat was on model `openai/gpt-6.3-astra` (a gateway model the
+  Free plan does not include — "Access to all models" is Plus/Business/
+  Enterprise); the client-side unlock doesn't change the server entitlement.
 - In particular, the out-of-credit **stop itself** (v1.3.0) is a server decision:
   the script hides the card and stops the client-side limit checks (rate limit,
   `isOutOfCredits(planInfo)`, the prompt-form limits gate), but if the account's
