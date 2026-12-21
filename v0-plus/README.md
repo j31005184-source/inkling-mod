@@ -2,51 +2,81 @@
 
 `v0-plus.user.js` is a Tampermonkey / Userscripts userscript for
 `https://v0.app/*` (v0 by Vercel). It makes the browser treat the account as the
-paid **Plus** plan (`v0-team`).
+paid **Plus** plan (`v0-team`) and unlock all models in the picker.
+
+## Which plan allows all models?
+
+From v0's pricing cards (https://v0.app/pricing) and the app's own JS:
+
+| Plan | Slug | Price | Models |
+|---|---|---|---|
+| Free | `v0-free` / `v0-level0` | $0 | **all models only for the first 30 days**; after that only `allowedModelIds` (the app's text says "v0 Mini" by default) |
+| **Plus** | `v0-team` | **$30/user/month** | **"Access to all models"** — cheapest plan that lists it |
+| Business | `v0-business` | $100/user/month | "Access to all models" |
+| Enterprise | `v0-enterprise` | Custom | "Access to all models" |
+
+So **Plus (`v0-team`) is the one** — it's the cheapest plan whose card says
+"Access to all models" (plus "Everything from Free", 30 credits, daily login
+credits, etc.). The script spoofs Plus.
+
+Also on the site: "Use your ChatGPT plan in v0" (login) links a ChatGPT plan,
+which adds `chatgptAllowanceModelIds` to the model picker on top of the free
+plan.
+
+The in-app notice confirms the Free rule: "After your first 30 days, the free
+plan includes only v0 Mini. Upgrade to unlock every model."
 
 ## Install
 
 Save [v0-plus.user.js](v0-plus.user.js) into Tampermonkey (desktop) or the
-Userscripts app (iOS Safari), enabled for `v0.app`, then reload v0.app.
+Userscripts app (iOS Safari), enabled for `v0.app`, then reload v0.app. The
+script has `@downloadURL` / `@updateURL` pointing at the raw file in this repo,
+so Tampermonkey can update it.
 
 ## What it patches (taken from v0's own JS)
 
-- **Plan map** (bundle: `"v0-free"` = Free, `"v0-level0"` = Free,
-  `"v0-level3"` = Premium, **`"v0-team"` = Plus** (credits 30, price 30),
-  `"v0-business"`, `"v0-enterprise"`).
-- **What v0 reads**: `scopeUserDetails` has `v0plan` / `realv0Plan`; `planInfo`
-  has `plan` / `livePlan` / `realPlan`; `teamRole`; `hasV0Entitlement`.
-  The UI checks the free-plan set (`v0-free`, `v0-level0`) to show the Free
-  badge and the upgrade prompts.
-- **Daily limit**: `GET /chat/api/rate-limit` returns `{remaining, limit}`
-  (Free plan: limited messages/day); the app blocks sending when
-  `remaining <= 0`.
-- **RSC / Next.js flight**: the initial page streams plan data as
-  `self.__next_f.push([1, "0:{...\"v0plan\":\"v0-free\"...}"])`.
+- **Plan map**: `"v0-free"` / `"v0-level0"` = Free, `"v0-level3"` = Premium,
+  `"v0-team"` = Plus (credits 30, price 30), `"v0-business"`, `"v0-enterprise"`,
+  `"v0-platform"`.
+- **Where the app reads the plan from**:
+  - `GET /api/plan` → **`currentPlanSlug`** — this is `planSlug`, and the
+    `userOnFree` check is `isFreePlan(planSlug)`. (v1.0 missed this key — that is
+    why the plan stayed Free in the UI.)
+  - `GET /api/chat/scoped/user` → `v0plan` / `realv0Plan`, `scopeVercelPlan`,
+    `hasV0Entitlement`.
+  - flight / RSC payloads → `plan`, `livePlan`, `realPlan`, `teamPlan`, `slug`.
+- **Model picker (free-tier restriction)**:
+  - flags `lmmo` (`lowWTPMiniModelOnlyEnabled`) → `false`;
+  - flag `ftr` (`freeTierModelRestrictions`, `{active, allowedModelIds,
+    restrictsAt, windowDays}`) → `null` (no restriction);
+  - `shouldRestrictToMini` → `false`.
+- **Daily limits**:
+  - `GET /chat/api/rate-limit` → `{remaining, limit}` (3/day logged out);
+  - `GET /api/chat/global/daily-model-usage` → `{usage, isWithinGracePeriod}`
+    (v1.0 didn't match this shape, only `{remaining, limit}`);
+  - `GET /api/chat/global/free-fix-with-v0-usage` → `{usage, limit, remaining}`.
+- **RSC / Next.js flight**: the initial page streams data as
+  `self.__next_f.push([1, "0:{...}"])`; the script hooks `push` at
+  `document-start` and rewrites those strings before the app reads them.
 
 The script:
 
-1. hooks `self.__next_f.push` at `document-start` and rewrites those flight
-   strings before the app reads them;
-2. hooks `window.fetch` and rewrites JSON / `text/x-component` responses and all
-   `v0.app/api/...` responses (via a streaming transform, so streams keep
-   streaming; SSE chat streams and HTML are left untouched):
-   - `plan` / `realv0Plan` / `v0plan` / `scopeVercelPlan` / `livePlan` /
-     `realPlan` / `slug` values `v0-free`, `v0-level0`, `free`, `anon` become
-     `v0-team`;
-   - `hasV0Entitlement: false` becomes `true`;
-   - small `{remaining, limit}` objects (the rate-limit endpoint and daily usage)
-     become `{remaining: 999999, limit: 999999}`, and `{usage, limit}` objects get
-     `usage: 0` and `isWithinGracePeriod: true`;
-3. shows a small blue **"Plus (spoof)"** pill for 5 seconds when the page loads.
+1. hooks `self.__next_f.push` at `document-start` and rewrites flight strings;
+2. hooks `window.fetch` and rewrites JSON / `text/x-component` responses and
+   v0 `.../api/...` responses (via a streaming transform; SSE
+   `text/event-stream` and HTML are left alone);
+3. shows a small blue **"Plus (spoof) · N ✓"** pill in the bottom-right corner
+   (it stays; tap it to hide). `N` is the number of payloads rewritten. If the
+   pill is not there, the userscript is not running in that tab. The console
+   logs `[v0-plus] installed — spoofing v0 Plus (v0-team)`, and
+   `window.__v0plus` holds the version and counters.
 
 ## Limits (honest)
 
 - This is a client-side spoof. v0's **server** enforces the real plan, message
-  limits and credits, so a free account can still be told "you're out of credits /
-  upgrade" by the backend even if the UI shows Plus. The script only changes
-  what the browser thinks and shows.
-- The plan labels/limits were read from the shipped JS; the actual JSON shapes
-  returned by `/chat/api/rate-limit`, `/api/auth/info` (null when logged out) and
-  the flight payload were checked while logged out — logged-in responses and the
-  real server-side checks were not verified here.
+  limits, credits and model access, so a free account can still be told "you're
+  out of credits / upgrade" by the backend even when the UI shows Plus. The
+  script changes what the browser thinks and shows.
+- Logged-in API responses (`/api/plan`, `/api/chat/scoped/user`) were checked
+  against v0's client code but not against a logged-in account here (they
+  return 403/401 when logged out).

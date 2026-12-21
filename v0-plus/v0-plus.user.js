@@ -1,26 +1,36 @@
 // ==UserScript==
 // @name         v0.app — Plus forever (plan spoof)
 // @namespace    v0-plus-forever
-// @version      1.0.0
-// @description  Makes v0.app treat this browser as the paid Plus plan (v0-team): rewrites the plan fields in API JSON, the Next.js flight (RSC) payloads, and the /chat/api/rate-limit response.
+// @version      1.1.0
+// @description  Makes v0.app treat this browser as the paid Plus plan (v0-team): rewrites the plan fields (/api/plan currentPlanSlug, scoped user/team, flight payload), unlocks all models (lmmo / ftr flags) and zeroes the daily usage + rate limits.
 // @match        https://v0.app/*
 // @match        https://v0.dev/*
 // @run-at       document-start
 // @grant        none
 // @noframes
+// @downloadURL  https://raw.githubusercontent.com/j31005184-source/inkling-mod/main/v0-plus/v0-plus.user.js
+// @updateURL    https://raw.githubusercontent.com/j31005184-source/inkling-mod/main/v0-plus/v0-plus.user.js
 // ==/UserScript==
 
 (function () {
   'use strict';
 
-  // v0's plan map (chunk "PlanInfo"): "v0-free" / "v0-level0" = Free,
-  // "v0-level3" = Premium, "v0-team" = Plus (credits 30, price 30),
-  // "v0-business" / "v0-enterprise" above that.
+  // Plan slugs from v0's own JS: v0-free / v0-level0 = Free, v0-level3 = Premium,
+  // v0-team = Plus ($30, credits 30), v0-business, v0-enterprise, v0-platform.
+  // Plus is the cheapest plan whose pricing card lists "Access to all models".
   var PLUS = 'v0-team';
   var FREE_PLANS = ['v0-free', 'v0-level0', 'free', 'anon', ''];
-  var PLAN_KEYS = ['plan', 'realv0Plan', 'v0plan', 'scopeVercelPlan', 'livePlan', 'realPlan', 'teamPlan'];
+  // Where the app reads the plan from:
+  //   GET /api/plan            -> currentPlanSlug (this is what useIsUserOnFree checks)
+  //   GET /api/chat/scoped/user -> v0plan / realv0Plan
+  //   other payloads           -> plan / livePlan / realPlan / ...
+  var PLAN_KEYS = ['plan', 'realv0Plan', 'v0plan', 'scopeVercelPlan', 'livePlan',
+    'realPlan', 'teamPlan', 'currentPlanSlug', 'planSlug', 'currentPlan'];
   var BIG = 999999;
   var TAG = '[v0-plus]';
+
+  var stats = { json: 0, text: 0 };
+  window.__v0plus = { version: '1.1.0', plan: PLUS, stats: stats };
 
   function log(msg) {
     try { console.info(TAG, msg); } catch (e) {}
@@ -29,7 +39,7 @@
 
   // ------------------------------------------------------------ JSON patcher --
   function patchObject(obj, depth) {
-    if (!obj || typeof obj !== 'object' || depth > 12) return;
+    if (!obj || typeof obj !== 'object' || depth > 14) return;
     if (Array.isArray(obj)) {
       for (var i = 0; i < obj.length; i++) patchObject(obj[i], depth + 1);
       return;
@@ -46,29 +56,45 @@
         obj[key] = PLUS;
       } else if (key === 'hasV0Entitlement' && val === false) {
         obj[key] = true;
+      } else if (key === 'lmmo' && val === true) {
+        // lowWTPMiniModelOnlyEnabled — free plan limited to v0 Mini
+        obj[key] = false;
+      } else if (key === 'ftr' && val && typeof val === 'object') {
+        // freeTierModelRestrictions {active, allowedModelIds, restrictsAt, windowDays}
+        obj[key] = null;
+      } else if (key === 'shouldRestrictToMini' && val === true) {
+        obj[key] = false;
       }
       if (val && typeof val === 'object') patchObject(val, depth + 1);
     }
 
-    // Daily message rate limit / usage counters (small objects only).
-    if (keys.length <= 8) {
+    // Usage / rate-limit counters (small objects only).
+    if (keys.length <= 10) {
       if (num('remaining') && num('limit')) {
         obj.remaining = BIG;
         obj.limit = BIG;
       }
-      if (num('usage') && (num('limit') || num('remaining'))) {
+      if (num('usage')) {
+        // daily-model-usage: {usage, isWithinGracePeriod}; free-fix / rate limit:
+        // {usage, limit, remaining}
         obj.usage = 0;
+        if (typeof obj.isWithinGracePeriod === 'boolean') obj.isWithinGracePeriod = true;
         if (num('limit')) obj.limit = BIG;
         if (num('remaining')) obj.remaining = BIG;
-        if (typeof obj.isWithinGracePeriod === 'boolean') obj.isWithinGracePeriod = true;
       }
     }
   }
 
+  var FREE_RE = '(?:v0-free|v0-level0|free|anon)';
+  var KEY_RE = '(plan|realv0Plan|v0plan|scopeVercelPlan|livePlan|realPlan|teamPlan|currentPlanSlug|planSlug|currentPlan)';
+
   function patchText(text) {
     if (!text || typeof text !== 'string') return text;
     if (text.indexOf('v0-free') === -1 && text.indexOf('v0-level0') === -1 &&
-        text.indexOf('remaining') === -1 && text.indexOf('hasV0Entitlement') === -1) {
+        text.indexOf('remaining') === -1 && text.indexOf('hasV0Entitlement') === -1 &&
+        text.indexOf('currentPlanSlug') === -1 && text.indexOf('lmmo') === -1 &&
+        text.indexOf('ftr') === -1 && text.indexOf('usage') === -1 &&
+        text.indexOf('shouldRestrictToMini') === -1 && text.indexOf('isWithinGracePeriod') === -1) {
       return text;
     }
     // Whole JSON (API responses): patch as data.
@@ -78,27 +104,43 @@
         var json = JSON.parse(text);
         patchObject(json, 0);
         var out = JSON.stringify(json);
-        if (out !== text) return out;
+        if (out !== text) { stats.json++; return out; }
       } catch (e) {
         // partial / streaming chunk or flight payload: fall through
       }
     }
-    // Text fallbacks: plain and backslash-escaped (Next.js flight puts JSON
-    // inside JS strings, so its quotes are escaped as \").
-    return text
-      .replace(/"(plan|realv0Plan|v0plan|scopeVercelPlan|livePlan|realPlan)":"(?:v0-free|v0-level0|free|anon)"/g,
-        '"$1":"' + PLUS + '"')
-      .replace(/\\"(plan|realv0Plan|v0plan|scopeVercelPlan|livePlan|realPlan)\\":\\"(?:v0-free|v0-level0|free|anon)\\"/g,
+    // Text fallbacks: plain and backslash-escaped (flight puts JSON inside JS
+    // strings, so its quotes are sometimes escaped as \").
+    var next = text
+      .replace(new RegExp('"' + KEY_RE + '":"' + FREE_RE + '"', 'g'), '"$1":"' + PLUS + '"')
+      .replace(new RegExp('\\\\"' + KEY_RE + '\\\\":\\\\"' + FREE_RE + '\\\\"', 'g'),
         '\\"$1\\":\\"' + PLUS + '\\"')
       .replace(/"slug":"(?:v0-free|v0-level0)"/g, '"slug":"' + PLUS + '"')
       .replace(/\\"slug\\":\\"(?:v0-free|v0-level0)\\"/g, '\\"slug\\":\\"' + PLUS + '\\"')
+      .replace(/"lmmo":true/g, '"lmmo":false')
+      .replace(/\\"lmmo\\":true/g, '\\"lmmo\\":false')
+      .replace(/"shouldRestrictToMini":true/g, '"shouldRestrictToMini":false')
+      .replace(/\\"shouldRestrictToMini\\":true/g, '\\"shouldRestrictToMini\\":false')
+      .replace(/"ftr":\{(?:[^{}]|\{[^{}]*\})*\}/g, '"ftr":null')
+      .replace(/\\"ftr\\":\{(?:[^{}]|\{[^{}]*\})*\}/g, '\\"ftr\\":null')
       .replace(/"remaining":(\d+),"limit":(\d+)/g, '"remaining":' + BIG + ',"limit":' + BIG)
       .replace(/\\"remaining\\":(\d+),\\"limit\\":(\d+)/g,
-        '\\"remaining\\":' + BIG + ',\\"limit\\":' + BIG);
+        '\\"remaining\\":' + BIG + ',\\"limit\\":' + BIG)
+      .replace(/("usage":)(\d+)(,"isWithinGracePeriod":)(?:true|false)/g,
+        function (m, a, n, b) { return a + '0' + b + 'true'; })
+      .replace(/("isWithinGracePeriod":)(?:true|false)(,"usage":)(\d+)/g,
+        function (m, a, b) { return a + 'true' + b + '0'; })
+      .replace(/(\\"usage\\":)(\d+)(,\\"isWithinGracePeriod\\":)(?:true|false)/g,
+        function (m, a, n, b) { return a + '0' + b + 'true'; })
+      .replace(/(\\"isWithinGracePeriod\\":)(?:true|false)(,\\"usage\\":)(\d+)/g,
+        function (m, a, b) { return a + 'true' + b + '0'; });
+    if (next !== text) stats.text++;
+    return next;
   }
 
   // ------------------------------------------------- Next.js flight (RSC) hook --
-  // The initial page HTML streams the plan as self.__next_f.push([1, "0:{...}"]).
+  // The initial page HTML streams the plan/flags as
+  // self.__next_f.push([1, "0:{...\"v0plan\":\"v0-free\"...}"]).
   // Wrap that push (and later replacements of the array) before those inline
   // scripts run, so the flight data already carries "v0-team".
   (function hookNextF() {
@@ -123,6 +165,13 @@
       };
       return arr;
     }
+    function patchExisting() {
+      try {
+        var arr = value;
+        if (!Array.isArray(arr)) return;
+        for (var i = 0; i < arr.length; i++) arr[i] = patchChunk(arr[i]);
+      } catch (e) {}
+    }
     var value = window.__next_f;
     if (value && typeof value === 'object') wrap(value);
     try {
@@ -132,13 +181,6 @@
         set: function (v) { value = (v && typeof v === 'object') ? wrap(v) : v; }
       });
     } catch (e) {}
-    function patchExisting() {
-      try {
-        var arr = window.__next_f;
-        if (!Array.isArray(arr)) return;
-        for (var i = 0; i < arr.length; i++) arr[i] = patchChunk(arr[i]);
-      } catch (e) {}
-    }
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', patchExisting);
     } else {
@@ -148,8 +190,8 @@
 
   // -------------------------------------------------------------- fetch hook --
   // API and x-component (RSC on client navigation) responses are piped through
-  // a stream transform so long-lived streams keep streaming; SSE chat streams
-  // and HTML are left alone.
+  // a stream transform so long-lived streams keep streaming. SSE chat streams
+  // (text/event-stream) and HTML are left alone.
   var encoder = new TextEncoder();
   var decoder = new TextDecoder('utf-8');
 
@@ -197,13 +239,18 @@
       return realFetch.apply(this, arguments).then(function (res) {
         try {
           var ct = (res.headers.get('content-type') || '').toLowerCase();
-          var api = /v0\.(app|dev)\/(chat\/)?api\//.test(url);
+          if (ct.indexOf('event-stream') !== -1 || ct.indexOf('html') !== -1) return res;
+          var api = /\/api\//.test(url) && (url.charAt(0) === '/' || /^https?:\/\/([^/]+\.)?v0\.(app|dev)\//.test(url));
           var patchable = ct.indexOf('json') !== -1 || ct.indexOf('x-component') !== -1 || api;
           if (!patchable) return res;
           if (!res.body) {
             return res.text().then(function (text) {
-              var patched = patchText(text);
-              return patched === text ? res : rebuild(res, patched);
+              try {
+                var patched = patchText(text);
+                return patched === text ? res : rebuild(res, patched);
+              } catch (e) {
+                return res;
+              }
             });
           }
           return rebuild(res, patchedStream(res.body));
@@ -215,22 +262,33 @@
   }
 
   // --------------------------------------------------------------- indicator --
-  function showBadge() {
+  // Stays in the bottom-right corner (fades, click to hide) so you can see the
+  // script is running and how many payloads it rewrote.
+  var badgeEl = null;
+  function renderBadge() {
     try {
-      if (document.getElementById('v0-plus-badge')) return;
-      var el = document.createElement('div');
-      el.id = 'v0-plus-badge';
-      el.textContent = 'Plus (spoof)';
-      el.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:2147483647;' +
-        'padding:4px 8px;border-radius:999px;background:#2563eb;color:#fff;' +
-        'font:600 11px system-ui,sans-serif;pointer-events:none;opacity:.95;' +
-        'transition:opacity .5s';
-      (document.body || document.documentElement).appendChild(el);
-      setTimeout(function () {
-        el.style.opacity = '0';
-        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 600);
-      }, 5000);
+      if (!badgeEl) {
+        if (!document.body && !document.documentElement) return;
+        badgeEl = document.createElement('div');
+        badgeEl.id = 'v0-plus-badge';
+        badgeEl.title = 'v0.app Plus spoof is running — click to hide';
+        badgeEl.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:2147483647;' +
+          'padding:4px 9px;border-radius:999px;background:#2563eb;color:#fff;cursor:pointer;' +
+          'font:600 11px system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.25);' +
+          'opacity:.95;transition:opacity .4s';
+        badgeEl.addEventListener('click', function () {
+          if (badgeEl && badgeEl.parentNode) badgeEl.parentNode.removeChild(badgeEl);
+          badgeEl = null;
+        });
+        (document.body || document.documentElement).appendChild(badgeEl);
+        setTimeout(function () { if (badgeEl) badgeEl.style.opacity = '.45'; }, 4000);
+      }
+      badgeEl.textContent = 'Plus (spoof) · ' + (stats.json + stats.text) + ' ✓';
     } catch (e) {}
+  }
+  function showBadge() {
+    renderBadge();
+    setInterval(renderBadge, 1000);
   }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', showBadge);
