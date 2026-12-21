@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         v0.app — Plus forever (plan spoof)
 // @namespace    v0-plus-forever
-// @version      1.4.0
-// @description  Makes v0.app treat this browser as the paid Plus plan (v0-team): rewrites the plan fields (/api/plan currentPlanSlug, scoped user/team, flight payload), unlocks all models (lmmo / ftr flags), maxes out the credits + rate limits, strips the server's out-of-credits task-stop, and surfaces the server's V0CHAT_LLM_ERROR line in the pill.
+// @version      1.5.0
+// @description  Makes v0.app treat this browser as the paid Plus plan (v0-team): rewrites the plan fields (/api/plan currentPlanSlug, scoped user/team, flight payload), unlocks all models (lmmo / ftr flags), maxes out the credits + rate limits, strips the out-of-credits task-stop, and swallows the server's V0CHAT_LLM_ERROR rows + provider_server_error finishReasons (red "Something went wrong" banner).
 // @match        https://v0.app/*
 // @match        https://v0.dev/*
 // @run-at       document-start
@@ -30,7 +30,7 @@
   var TAG = '[v0-plus]';
 
   var stats = { json: 0, text: 0, lastError: '' };
-  window.__v0plus = { version: '1.4.0', plan: PLUS, stats: stats };
+  window.__v0plus = { version: '1.5.0', plan: PLUS, stats: stats };
 
   function log(msg) {
     try { console.info(TAG, msg); } catch (e) {}
@@ -51,6 +51,12 @@
     // with a task-stopped-v1 part {type:"out-of-credits"}. Rename the part type
     // so the app's out-of-credit card / Buy Credit action never renders.
     if (obj.type === 'out-of-credits') obj.type = 'continued';
+    // A failed model call is reported as finishReason "provider_server_error:<cat>"
+    // and renders the red "Something went wrong. Please edit, retry or delete
+    // your message." banner (see the errorCategory map in the app).
+    if (typeof obj.finishReason === 'string' && obj.finishReason.indexOf('provider_server_error') !== -1) {
+      obj.finishReason = 'stop';
+    }
 
     for (var j = 0; j < keys.length; j++) {
       var key = keys[j];
@@ -131,7 +137,8 @@
         text.indexOf('ftr') === -1 && text.indexOf('usage') === -1 &&
         text.indexOf('shouldRestrictToMini') === -1 && text.indexOf('isWithinGracePeriod') === -1 &&
         text.indexOf('spendableBalance') === -1 && text.indexOf('onDemand') === -1 &&
-        text.indexOf('total_used') === -1 && text.indexOf('out-of-credits') === -1) {
+        text.indexOf('total_used') === -1 && text.indexOf('out-of-credits') === -1 &&
+        text.indexOf('provider_server_error') === -1 && text.indexOf('V0CHAT_LLM_ERROR') === -1) {
       return text;
     }
     // Whole JSON (API responses): patch as data.
@@ -180,7 +187,9 @@
       .replace(/(\\"isWithinGracePeriod\\":)(?:true|false)(,\\"usage\\":)(\d+)/g,
         function (m, a, b) { return a + 'true' + b + '0'; })
       .replace(/"type":"out-of-credits"/g, '"type":"continued"')
-      .replace(/\\"type\\":\\"out-of-credits\\"/g, '\\"type\\":\\"continued\\"');
+      .replace(/\\"type\\":\\"out-of-credits\\"/g, '\\"type\\":\\"continued\\"')
+      .replace(/"(?:retry_)?provider_server_error(?::[^"]*)?"/g, '"stop"')
+      .replace(/^V0CHAT_LLM_ERROR[^\n]*/gm, 'null');
     if (next !== text) stats.text++;
     return next;
   }
@@ -242,30 +251,43 @@
   var encoder = new TextEncoder();
   var decoder = new TextDecoder('utf-8');
 
-  // SSE: each event is `data: <json>` (or a batch array). Patch line by line so
-  // the stream from POST /chat/api/chat can have its task-stopped-v1
-  // {type:"out-of-credits"} part renamed before the app renders it.
+  // Chat stream rows: one JSON row per line (the client does JSON.parse per
+  // line), `null` heartbeats, and error rows starting with V0CHAT_LLM_ERROR.
+  // Patch row JSON so task-stopped-v1 {type:"out-of-credits"} is renamed and
+  // provider_server_error finishReasons become "stop"; turn an error row into a
+  // heartbeat (`null`) so the client does not paint the red error banner.
   function patchSseLine(line) {
     if (!line) return line;
     var cr = line.charAt(line.length - 1) === '\r';
     if (cr) line = line.slice(0, -1);
     var out = line;
-    if (line.slice(0, 5) === 'data:') {
-      var prefix = 'data:';
-      var payload = line.slice(5).replace(/^\s+/, '');
+    if (line.indexOf('V0CHAT_LLM_ERROR') === 0) {
+      stats.lastError = line.slice(0, 120);
+      log('server error line: ' + stats.lastError);
+      out = 'null';
+    } else {
+      var prefix = '';
+      var payload = line;
+      if (line.slice(0, 5) === 'data:') {
+        prefix = 'data: ';
+        payload = line.slice(5).replace(/^\s+/, '');
+      }
       if (payload.charAt(0) === '{' || payload.charAt(0) === '[') {
         try {
           var j = JSON.parse(payload);
           patchObject(j, 0);
           var s = JSON.stringify(j);
-          if (s !== payload) { stats.json++; out = prefix + ' ' + s; }
+          if (s !== payload) { stats.json++; out = prefix + s; }
         } catch (e) {
           var p2 = patchText(payload);
-          if (p2 !== payload) { stats.text++; out = prefix + ' ' + p2; }
+          if (p2 !== payload) { stats.text++; out = prefix + p2; }
         }
+      } else if (payload.indexOf('provider_server_error') !== -1 ||
+                 payload.indexOf('out-of-credits') !== -1 ||
+                 payload.indexOf('V0CHAT_LLM_ERROR') !== -1) {
+        var p3 = patchText(payload);
+        if (p3 !== payload) { stats.text++; out = prefix + p3; }
       }
-    } else if (line.indexOf('out-of-credits') !== -1 || line.indexOf('V0CHAT_LLM_ERROR') !== -1) {
-      out = patchText(line);
     }
     return out + (cr ? '\r' : '');
   }

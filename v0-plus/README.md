@@ -3,8 +3,9 @@
 `v0-plus.user.js` is a Tampermonkey / Userscripts userscript for
 `https://v0.app/*` (v0 by Vercel). It makes the browser treat the account as the
 paid **Plus** plan (`v0-team`), unlocks all models in the picker, maxes out the
-shown credits and daily limits, and strips the server's "out-of-credits"
-task-stop so the Out of Credit card does not show.
+shown credits and daily limits, strips the server's "out-of-credits" task-stop
+and swallows the server's LLM error rows so neither the Out of Credit card nor
+the red "Something went wrong." banner shows.
 
 ## Which plan allows all models?
 
@@ -97,16 +98,24 @@ The script:
    pill is not there, the userscript is not running in that tab. The console
    logs `[v0-plus] installed — spoofing v0 Plus (v0-team)`, and
    `window.__v0plus` holds the version and counters.
-4. (v1.4.0) when the chat stream carries a server error line
-   (`V0CHAT_LLM_ERROR…`) — the client turns that into the red **"Something went
-   wrong. Please edit, retry or delete your message."** banner via
-   `finishReason: "provider_server_error:<category>"` — the pill appends that
-   line so you can read what v0's server said, and it is logged to the console
-   (`window.__v0plus.stats.lastError`). The known categories in the app's
-   message map are `input-too-long`, `invalid-image`, `large-image`,
-   `too-many-attachments`, `content-filtering`, `failed-to-process-image`,
-   `image-exceeds-dimensions`, `overloaded`, `tool-history-integrity` and
-   `default` ("Something went wrong.").
+4. (v1.5.0) the chat stream from `POST /chat/api/chat` is **not** SSE: it is one
+   JSON row per line (the client's `readRow` does `JSON.parse(line)`), plus
+   `null` heartbeats and error rows starting with `V0CHAT_LLM_ERROR…` (the
+   client turns those into `finishReason: "provider_server_error:<category>"`,
+   which renders the red **"Something went wrong. Please edit, retry or delete
+   your message."** banner). The script:
+   - patches every row JSON like any other payload (out-of-credits part renamed,
+     plan/credit fields maxed);
+   - turns an error row into `null` (a heartbeat) and the raw text replacement
+     `^V0CHAT_LLM_ERROR…` → `null`, so the client does not set the error
+     finishReason;
+   - rewrites `finishReason: "provider_server_error…"` → `"stop"` in stored
+     messages and rows, so old messages lose the red banner too;
+   - still records the error line in the pill / console
+     (`window.__v0plus.stats.lastError`). Known categories in the app's map:
+     `input-too-long`, `invalid-image`, `large-image`, `too-many-attachments`,
+     `content-filtering`, `failed-to-process-image`, `image-exceeds-dimensions`,
+     `overloaded`, `tool-history-integrity`, `default` ("Something went wrong.").
 
 ## Limits (honest)
 
@@ -121,7 +130,9 @@ The script:
 - After v1.2 let the prompt through, v0's server answered with an LLM error
   (`V0CHAT_LLM_ERROR`, red "Something went wrong." banner) instead of the
   out-of-credits card — the script cannot fix a server-side model/credit
-  refusal, it can only show what the server sent (the pill, v1.4.0).
+  refusal. v1.5.0 swallows that error row so the banner goes away (the message
+  then just ends, possibly with no generated text) and keeps the raw line in
+  the pill / `window.__v0plus.stats.lastError` for diagnosis.
 - Logged-in API responses (`/api/plan`, `/api/chat/scoped/user`) were checked
   against v0's client code but not against a logged-in account here (they
   return 403/401 when logged out).
