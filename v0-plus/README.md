@@ -2,7 +2,8 @@
 
 `v0-plus.user.js` is a Tampermonkey / Userscripts userscript for
 `https://v0.app/*` (v0 by Vercel). It makes the browser treat the account as the
-paid **Plus** plan (`v0-team`) and unlock all models in the picker.
+paid **Plus** plan (`v0-team`), unlocks all models in the picker and maxes out
+the shown credits and daily limits.
 
 ## Which plan allows all models?
 
@@ -55,6 +56,18 @@ so Tampermonkey can update it.
   - `GET /api/chat/global/daily-model-usage` → `{usage, isWithinGracePeriod}`
     (v1.0 didn't match this shape, only `{remaining, limit}`);
   - `GET /api/chat/global/free-fix-with-v0-usage` → `{usage, limit, remaining}`.
+- **Credits** (v1.2.0): `GET /chat/api/plan-info` returns the billing object
+  the app reads credits from:
+  - `balance: { remaining, total, blocks }` → `remaining` and `total` become
+    999999 (`remaining / total` is the "credits" line shown in the sidebar);
+  - `onDemand: { balance, spendableBalance, blocks }` → both become 999999
+    (the "purchased credits" line);
+  - `sharedPoolAllowance: { access, monthlyCredits, limit, remaining }` →
+    `access` `"none"` becomes `"limited"`, `monthlyCredits` / `limit` /
+    `remaining` become 999999;
+  - `GET /v1/credits` (AI Gateway) `{balance, total_used}` → `balance`
+    becomes `"999999"`.
+  `999999` is the script's `BIG` constant — edit it to any other ceiling.
 - **RSC / Next.js flight**: the initial page streams data as
   `self.__next_f.push([1, "0:{...}"])`; the script hooks `push` at
   `document-start` and rewrites those strings before the app reads them.

@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         v0.app — Plus forever (plan spoof)
 // @namespace    v0-plus-forever
-// @version      1.1.0
-// @description  Makes v0.app treat this browser as the paid Plus plan (v0-team): rewrites the plan fields (/api/plan currentPlanSlug, scoped user/team, flight payload), unlocks all models (lmmo / ftr flags) and zeroes the daily usage + rate limits.
+// @version      1.2.0
+// @description  Makes v0.app treat this browser as the paid Plus plan (v0-team): rewrites the plan fields (/api/plan currentPlanSlug, scoped user/team, flight payload), unlocks all models (lmmo / ftr flags), and maxes out the credits + rate limits.
 // @match        https://v0.app/*
 // @match        https://v0.dev/*
 // @run-at       document-start
@@ -30,7 +30,7 @@
   var TAG = '[v0-plus]';
 
   var stats = { json: 0, text: 0 };
-  window.__v0plus = { version: '1.1.0', plan: PLUS, stats: stats };
+  window.__v0plus = { version: '1.2.0', plan: PLUS, stats: stats };
 
   function log(msg) {
     try { console.info(TAG, msg); } catch (e) {}
@@ -68,11 +68,29 @@
       if (val && typeof val === 'object') patchObject(val, depth + 1);
     }
 
-    // Usage / rate-limit counters (small objects only).
-    if (keys.length <= 10) {
-      if (num('remaining') && num('limit')) {
+    // Credits and usage counters (small objects only).
+    // v0's plan info (/chat/api/plan-info) carries:
+    //   balance: { remaining, total, blocks: [{currentBalance, metadata:{promo}}] }
+    //   onDemand: { balance, spendableBalance, blocks }
+    //   sharedPoolAllowance: { access: "none"|"limited"|..., monthlyCredits, limit, remaining }
+    // and out-of-credits is decided from balance.remaining / onDemand.spendableBalance.
+    if (keys.length <= 12) {
+      var hasBlocks = Array.isArray(obj.blocks);
+      if (num('remaining') && (num('limit') || num('total') || hasBlocks)) {
         obj.remaining = BIG;
-        obj.limit = BIG;
+        if (num('limit')) obj.limit = BIG;
+        if (num('total')) obj.total = BIG;
+      }
+      if (hasBlocks || (num('balance') && num('spendableBalance'))) {
+        if (num('balance')) obj.balance = BIG;
+        if (num('spendableBalance')) obj.spendableBalance = BIG;
+        if (num('total')) obj.total = BIG;
+      }
+      if ('access' in obj && (num('monthlyCredits') || num('limit'))) {
+        if (num('remaining')) obj.remaining = BIG;
+        if (num('limit')) obj.limit = BIG;
+        if (num('monthlyCredits')) obj.monthlyCredits = BIG;
+        if (obj.access === 'none') obj.access = 'limited';
       }
       if (num('usage')) {
         // daily-model-usage: {usage, isWithinGracePeriod}; free-fix / rate limit:
@@ -82,6 +100,11 @@
         if (num('limit')) obj.limit = BIG;
         if (num('remaining')) obj.remaining = BIG;
       }
+    }
+    // AI Gateway credits (/v1/credits): { balance: "12.34", total_used: "..." }
+    if (typeof obj.balance === 'string' && typeof obj.total_used === 'string' &&
+        /^\d+(\.\d+)?$/.test(obj.balance)) {
+      obj.balance = String(BIG);
     }
   }
 
@@ -94,7 +117,9 @@
         text.indexOf('remaining') === -1 && text.indexOf('hasV0Entitlement') === -1 &&
         text.indexOf('currentPlanSlug') === -1 && text.indexOf('lmmo') === -1 &&
         text.indexOf('ftr') === -1 && text.indexOf('usage') === -1 &&
-        text.indexOf('shouldRestrictToMini') === -1 && text.indexOf('isWithinGracePeriod') === -1) {
+        text.indexOf('shouldRestrictToMini') === -1 && text.indexOf('isWithinGracePeriod') === -1 &&
+        text.indexOf('spendableBalance') === -1 && text.indexOf('onDemand') === -1 &&
+        text.indexOf('total_used') === -1) {
       return text;
     }
     // Whole JSON (API responses): patch as data.
@@ -126,6 +151,14 @@
       .replace(/"remaining":(\d+),"limit":(\d+)/g, '"remaining":' + BIG + ',"limit":' + BIG)
       .replace(/\\"remaining\\":(\d+),\\"limit\\":(\d+)/g,
         '\\"remaining\\":' + BIG + ',\\"limit\\":' + BIG)
+      .replace(/("remaining"\s*:\s*)("?)(\d+(?:\.\d+)?)\2(\s*,\s*"total"\s*:\s*)("?)(\d+(?:\.\d+)?)\5/g,
+        function (m, a, q1, _n, b, q2) { return a + q1 + BIG + q1 + b + q2 + BIG + q2; })
+      .replace(/("remaining"\s*:\s*)("?)\d+(?:\.\d+)?\2/g,
+        function (m, a, q) { return a + q + BIG + q; })
+      .replace(/("spendableBalance"\s*:\s*)("?)\d+(?:\.\d+)?\2/g,
+        function (m, a, q) { return a + q + BIG + q; })
+      .replace(/("onDemand"\s*:\s*\{\s*"balance"\s*:\s*)("?)\d+(?:\.\d+)?\2/,
+        function (m, a, q) { return a + q + BIG + q; })
       .replace(/("usage":)(\d+)(,"isWithinGracePeriod":)(?:true|false)/g,
         function (m, a, n, b) { return a + '0' + b + 'true'; })
       .replace(/("isWithinGracePeriod":)(?:true|false)(,"usage":)(\d+)/g,
