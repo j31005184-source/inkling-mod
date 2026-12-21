@@ -2,8 +2,9 @@
 
 `v0-plus.user.js` is a Tampermonkey / Userscripts userscript for
 `https://v0.app/*` (v0 by Vercel). It makes the browser treat the account as the
-paid **Plus** plan (`v0-team`), unlocks all models in the picker and maxes out
-the shown credits and daily limits.
+paid **Plus** plan (`v0-team`), unlocks all models in the picker, maxes out the
+shown credits and daily limits, and strips the server's "out-of-credits"
+task-stop so the Out of Credit card does not show.
 
 ## Which plan allows all models?
 
@@ -68,6 +69,19 @@ so Tampermonkey can update it.
   - `GET /v1/credits` (AI Gateway) `{balance, total_used}` → `balance`
     becomes `"999999"`.
   `999999` is the script's `BIG` constant — edit it to any other ceiling.
+- **Out-of-credit stop** (v1.3.0): when v0's server ends a turn for lack of
+  credits, the assistant message carries a part
+  `{type: "task-stopped-v1", parts: [{type: "out-of-credits"}]}`. That part is
+  what renders the **"Out of Credit — v0 stopped because you are out of credit.
+  Please add more credit to continue."** card with the Buy Credit / Upgrade Plan
+  button (chunk `18n8jvab5bngi.js`; status `"Subscription required"` when
+  `onDemand.balance > 0` but `spendableBalance <= 0`). The script renames the
+  part type to `continued` so the card no longer renders:
+  - in stored chat messages (JSON: `/api/chat/chat/messages`,
+    `/api/chat/chat/latest`, `/api/chat/chat/messages/range`, flight data);
+  - in the live chat stream from `POST /chat/api/chat`, which is
+    `text/event-stream` and is now patched line by line (`data: {...}` JSON);
+  - and it drops the `x-v0-preflight-credit-stop` response header.
 - **RSC / Next.js flight**: the initial page streams data as
   `self.__next_f.push([1, "0:{...}"])`; the script hooks `push` at
   `document-start` and rewrites those strings before the app reads them.
@@ -75,9 +89,9 @@ so Tampermonkey can update it.
 The script:
 
 1. hooks `self.__next_f.push` at `document-start` and rewrites flight strings;
-2. hooks `window.fetch` and rewrites JSON / `text/x-component` responses and
-   v0 `.../api/...` responses (via a streaming transform; SSE
-   `text/event-stream` and HTML are left alone);
+2. hooks `window.fetch` and rewrites JSON / `text/x-component` responses, v0
+   `.../api/...` responses (via a streaming transform) and v0
+   `text/event-stream` chat streams (line by line); HTML is left alone;
 3. shows a small blue **"Plus (spoof) · N ✓"** pill in the bottom-right corner
    (it stays; tap it to hide). `N` is the number of payloads rewritten. If the
    pill is not there, the userscript is not running in that tab. The console
@@ -90,6 +104,10 @@ The script:
   limits, credits and model access, so a free account can still be told "you're
   out of credits / upgrade" by the backend even when the UI shows Plus. The
   script changes what the browser thinks and shows.
+- In particular, the out-of-credit **stop itself** (v1.3.0) is a server decision:
+  the script hides the card and stops the client-side limit checks (rate limit,
+  `isOutOfCredits(planInfo)`, the prompt-form limits gate), but if the account's
+  real credits are 0 the server can still end the turn without generating.
 - Logged-in API responses (`/api/plan`, `/api/chat/scoped/user`) were checked
   against v0's client code but not against a logged-in account here (they
   return 403/401 when logged out).

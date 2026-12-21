@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         v0.app — Plus forever (plan spoof)
 // @namespace    v0-plus-forever
-// @version      1.2.0
-// @description  Makes v0.app treat this browser as the paid Plus plan (v0-team): rewrites the plan fields (/api/plan currentPlanSlug, scoped user/team, flight payload), unlocks all models (lmmo / ftr flags), and maxes out the credits + rate limits.
+// @version      1.3.0
+// @description  Makes v0.app treat this browser as the paid Plus plan (v0-team): rewrites the plan fields (/api/plan currentPlanSlug, scoped user/team, flight payload), unlocks all models (lmmo / ftr flags), maxes out the credits + rate limits, and strips the server's "out-of-credits" task-stop from stored messages and the live chat SSE stream.
 // @match        https://v0.app/*
 // @match        https://v0.dev/*
 // @run-at       document-start
@@ -30,7 +30,7 @@
   var TAG = '[v0-plus]';
 
   var stats = { json: 0, text: 0 };
-  window.__v0plus = { version: '1.2.0', plan: PLUS, stats: stats };
+  window.__v0plus = { version: '1.3.0', plan: PLUS, stats: stats };
 
   function log(msg) {
     try { console.info(TAG, msg); } catch (e) {}
@@ -46,6 +46,11 @@
     }
     var keys = Object.keys(obj);
     var num = function (k) { return typeof obj[k] === 'number'; };
+
+    // "v0 stopped because you are out of credit" — the server ends the turn
+    // with a task-stopped-v1 part {type:"out-of-credits"}. Rename the part type
+    // so the app's out-of-credit card / Buy Credit action never renders.
+    if (obj.type === 'out-of-credits') obj.type = 'continued';
 
     for (var j = 0; j < keys.length; j++) {
       var key = keys[j];
@@ -119,7 +124,7 @@
         text.indexOf('ftr') === -1 && text.indexOf('usage') === -1 &&
         text.indexOf('shouldRestrictToMini') === -1 && text.indexOf('isWithinGracePeriod') === -1 &&
         text.indexOf('spendableBalance') === -1 && text.indexOf('onDemand') === -1 &&
-        text.indexOf('total_used') === -1) {
+        text.indexOf('total_used') === -1 && text.indexOf('out-of-credits') === -1) {
       return text;
     }
     // Whole JSON (API responses): patch as data.
@@ -166,7 +171,9 @@
       .replace(/(\\"usage\\":)(\d+)(,\\"isWithinGracePeriod\\":)(?:true|false)/g,
         function (m, a, n, b) { return a + '0' + b + 'true'; })
       .replace(/(\\"isWithinGracePeriod\\":)(?:true|false)(,\\"usage\\":)(\d+)/g,
-        function (m, a, b) { return a + 'true' + b + '0'; });
+        function (m, a, b) { return a + 'true' + b + '0'; })
+      .replace(/"type":"out-of-credits"/g, '"type":"continued"')
+      .replace(/\\"type\\":\\"out-of-credits\\"/g, '\\"type\\":\\"continued\\"');
     if (next !== text) stats.text++;
     return next;
   }
@@ -222,11 +229,60 @@
   })();
 
   // -------------------------------------------------------------- fetch hook --
-  // API and x-component (RSC on client navigation) responses are piped through
-  // a stream transform so long-lived streams keep streaming. SSE chat streams
-  // (text/event-stream) and HTML are left alone.
+  // JSON, x-component (RSC on client navigation) and SSE chat streams are piped
+  // through a stream transform so long-lived streams keep streaming. HTML is
+  // left alone.
   var encoder = new TextEncoder();
   var decoder = new TextDecoder('utf-8');
+
+  // SSE: each event is `data: <json>` (or a batch array). Patch line by line so
+  // the stream from POST /chat/api/chat can have its task-stopped-v1
+  // {type:"out-of-credits"} part renamed before the app renders it.
+  function patchSseLine(line) {
+    if (!line) return line;
+    var cr = line.charAt(line.length - 1) === '\r';
+    if (cr) line = line.slice(0, -1);
+    var out = line;
+    if (line.slice(0, 5) === 'data:') {
+      var prefix = 'data:';
+      var payload = line.slice(5).replace(/^\s+/, '');
+      if (payload.charAt(0) === '{' || payload.charAt(0) === '[') {
+        try {
+          var j = JSON.parse(payload);
+          patchObject(j, 0);
+          var s = JSON.stringify(j);
+          if (s !== payload) { stats.json++; out = prefix + ' ' + s; }
+        } catch (e) {
+          var p2 = patchText(payload);
+          if (p2 !== payload) { stats.text++; out = prefix + ' ' + p2; }
+        }
+      }
+    } else if (line.indexOf('out-of-credits') !== -1) {
+      out = patchText(line);
+    }
+    return out + (cr ? '\r' : '');
+  }
+
+  function patchedSse(body) {
+    var carry = '';
+    return body.pipeThrough(new TransformStream({
+      transform: function (chunk, controller) {
+        carry += decoder.decode(chunk, { stream: true });
+        var idx = carry.lastIndexOf('\n');
+        if (idx === -1) return;
+        var lines = carry.slice(0, idx).split('\n');
+        carry = carry.slice(idx + 1);
+        for (var i = 0; i < lines.length; i++) {
+          controller.enqueue(encoder.encode(patchSseLine(lines[i]) + '\n'));
+        }
+      },
+      flush: function (controller) {
+        carry += decoder.decode();
+        if (carry) controller.enqueue(encoder.encode(patchSseLine(carry)));
+        carry = '';
+      }
+    }));
+  }
 
   function patchedStream(body) {
     var carry = '';
@@ -258,6 +314,7 @@
   function rebuild(res, body) {
     var headers = new Headers(res.headers);
     headers.delete('content-length');
+    headers.delete('x-v0-preflight-credit-stop');
     return new Response(body, { status: res.status, statusText: res.statusText, headers: headers });
   }
 
@@ -272,8 +329,12 @@
       return realFetch.apply(this, arguments).then(function (res) {
         try {
           var ct = (res.headers.get('content-type') || '').toLowerCase();
-          if (ct.indexOf('event-stream') !== -1 || ct.indexOf('html') !== -1) return res;
+          if (ct.indexOf('html') !== -1) return res;
           var api = /\/api\//.test(url) && (url.charAt(0) === '/' || /^https?:\/\/([^/]+\.)?v0\.(app|dev)\//.test(url));
+          if (ct.indexOf('event-stream') !== -1) {
+            if (!api || !res.body) return res;
+            return rebuild(res, patchedSse(res.body));
+          }
           var patchable = ct.indexOf('json') !== -1 || ct.indexOf('x-component') !== -1 || api;
           if (!patchable) return res;
           if (!res.body) {
